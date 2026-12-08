@@ -62,6 +62,18 @@
 
   const api = {
     'GET /api/demo': () => ok({ accounts: DEMO_ACCOUNTS }),
+    /* форма главной страницы (она на том же адресе и видит тот же localStorage): заявка падает демо-клиенту «клиент» (id 1),
+       а имя и телефон из формы показываются мастеру и админу */
+    'POST /api/orders': b => {
+      const phone = normPhone(b.phone);
+      if (!phone) return fail(400, 'Проверьте номер телефона');
+      if (!b.agree) return fail(400, 'Нужно согласие на обработку данных');
+      const t = Date.now(), id = Math.max(1000, ...S.orders.map(o => o.id)) + 1;
+      S.orders.push({ id, user_id: 1, device: clip(b.device, 60) || 'Другое', problem: clip(b.problem, 200), status: 'new', note: '', client_note: '', price: null, cost: null,
+        master_id: null, eta: null, created_at: t, updated_at: t, name: clip(b.name, 60), phone });
+      S.events.push({ order_id: id, status: 'new', at: t });
+      save(); return ok({ id, claim: '', needPassword: false, email: '' });
+    },
     'GET /api/me': () => {
       const u = cur(); if (!u) return fail(401, 'Нужно войти');
       const orders = S.orders.filter(o => o.user_id === u.id).sort((a, b) => b.id - a.id)
@@ -105,7 +117,7 @@
       const bad = staffOnly(); if (bad) return bad;
       const orders = S.orders.map(o => { const c = S.users.find(x => x.id === o.user_id);
         return { id: o.id, device: o.device, problem: o.problem, status: o.status, note: o.note, client_note: o.client_note, eta: o.eta, price: o.price, cost: o.cost, master_id: o.master_id,
-          created_at: o.created_at, updated_at: o.updated_at, master: nameOf(o.master_id), name: c.name, phone: c.phone, email: c.email, confirmed: !!c.confirmed, statusText: STATUS[o.status] }; })
+          created_at: o.created_at, updated_at: o.updated_at, master: nameOf(o.master_id), name: o.name || c.name, phone: o.phone || c.phone, email: c.email, confirmed: !!c.confirmed, statusText: STATUS[o.status] }; })
         .sort((a, b) => (['done', 'cancel'].includes(a.status) - ['done', 'cancel'].includes(b.status)) || b.id - a.id).slice(0, 300);
       const masters = S.users.filter(u => ['master', 'admin'].includes(u.role)).map(({ id, name, email, role }) => ({ id, name, email, role }))
         .sort((a, b) => (a.role === 'admin') - (b.role === 'admin') || String(a.name).localeCompare(b.name, 'ru'));
@@ -157,6 +169,7 @@
   };
 
   /* плашка: честно говорим, что это демо */
+  if (!location.pathname.includes('/cabinet')) return;   // на главной страницы плашка не нужна, там нужен только fetch
   document.addEventListener('DOMContentLoaded', () => {
     const bar = document.createElement('div');
     bar.setAttribute('role', 'note');
