@@ -188,6 +188,8 @@ function startSession(res, userId) {
 
 function body(req) {
   return new Promise((ok, no) => {
+    // Чужой сайт не может отправить application/json без проверки CORS: это закрывает CSRF, в том числе подмену входа.
+    if (!/^application\/json\b/i.test(req.headers['content-type'] || '')) return no(Object.assign(new Error('type'), { code: 415 }));
     let n = 0; const ch = [];
     req.on('data', c => { n += c.length; if (n > 20000) { no(Object.assign(new Error('big'), { code: 413 })); req.destroy(); } else ch.push(c); });
     req.on('end', () => { try { ok(JSON.parse(Buffer.concat(ch).toString() || '{}')); } catch { no(Object.assign(new Error('json'), { code: 400 })); } });
@@ -258,7 +260,7 @@ const api = {
   async 'POST /api/login'(req, res, ip) {
     /* поле login принимает и почту, и короткий логин (у сотрудников и тестовых профилей) */
     const b = await body(req), email = clip(b.login ?? b.email, 120).toLowerCase();
-    if (limited('lg:' + email, 10, 15 * MIN) || limited('lgip:' + ip, 30, 15 * MIN)) return fail(res, 429, 'Слишком много попыток входа. Подождите 15 минут или восстановите пароль.');
+    if (limited('lg:' + email + '|' + ip, 10, 15 * MIN) || limited('lgip:' + ip, 30, 15 * MIN)) return fail(res, 429, 'Слишком много попыток входа. Подождите 15 минут или восстановите пароль.');
     const u = db.prepare('SELECT * FROM users WHERE email=? OR login=?').get(email, email);
     const ok = checkPw(String(b.password || ''), u && u.pass);
     if (!u || !ok) return fail(res, 401, 'Неверный логин или пароль');
@@ -496,7 +498,7 @@ const server = http.createServer(async (req, res) => {
     if (!file.startsWith(SITE + path.sep) || p.split('/').some(s => s.startsWith('.'))) return fail(res, 404, 'Не найдено');
     serveFile(res, file);
   } catch (e) {
-    if (e.code === 400 || e.code === 413) return fail(res, e.code, 'Неверный запрос');
+    if (e.code === 400 || e.code === 413 || e.code === 415) return fail(res, e.code, 'Неверный запрос');
     console.error(e); fail(res, 500, 'Ошибка сервера. Попробуйте ещё раз.');
   }
 });
