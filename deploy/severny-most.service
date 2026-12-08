@@ -1,0 +1,19 @@
+[Unit]
+Description=Severny most (сайт и кабинеты)
+After=network.target
+
+[Service]
+User=sm
+WorkingDirectory=/opt/severny-most/server
+ExecStart=/usr/bin/node server.js
+Restart=always
+RestartSec=3
+# Секреты и адреса: файл /etc/severny-most.env (см. env.example), права 600
+EnvironmentFile=/etc/severny-most.env
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/severny-most
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

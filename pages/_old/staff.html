@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Заявки · Северный мост</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/pages.css">
+<style>
+main{max-width:46rem}
+.tabs{display:flex;gap:.5rem;margin:1rem 0}
+.tabs button{width:auto;background:#fff;color:var(--ink-2);border:1px solid var(--line);font-size:.875rem;line-height:1.25rem;padding:.375rem .75rem}
+.tabs button:hover{background:var(--blue-50)}
+.tabs button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.o{padding:1rem}
+.o .who{margin-top:.5rem;font-size:.875rem;line-height:1.25rem;color:var(--ink-2)}
+.o .who a{color:var(--blue-700);font-weight:500;text-decoration:none}
+.o .who a:hover{text-decoration:underline}
+.warn{display:inline-block;margin-top:.25rem;font-size:.75rem;line-height:1rem;font-weight:500;color:#8A4B00;background:#FFF1DB;padding:.125rem .5rem;border-radius:999px}
+.st{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.75rem}
+.st button{width:auto;font-size:.875rem;line-height:1.25rem;padding:.375rem .75rem;background:var(--blue-50);color:var(--blue-700);border:1px solid transparent}
+.st button:hover{background:var(--blue-100)}
+.st button[aria-pressed=true]{background:var(--blue-600);color:#fff}
+.st button.cx{background:none;color:var(--ink-3);margin-left:auto}
+.st button.cx:hover{background:none;color:var(--red)}
+.st button.cx[aria-pressed=true]{background:var(--red);color:#fff}
+.note{margin-top:.5rem}
+.note input{background:#fff}
+.cnt{color:var(--ink-3);font-size:.875rem}
+.sk{height:6rem;border-radius:1rem;background:var(--blue-100);opacity:.5}
+.sk+.sk{margin-top:.75rem}
+</style>
+</head>
+<body>
+<main>
+  <div class="top"><a href="/">← На сайт</a><span><a href="/cabinet" id="mine" hidden>Мой кабинет</a> <button class="link" id="out" hidden type="button">Выйти</button></span></div>
+
+  <div class="card" id="deny" hidden>
+    <h1 id="dh">Нужен вход</h1>
+    <p id="dp"></p>
+    <a class="btn" href="/cabinet">Перейти ко входу</a>
+  </div>
+
+  <div id="app" hidden>
+    <div class="row"><h1>Заявки</h1><span class="cnt" id="cnt"></span></div>
+    <div class="tabs" role="group" aria-label="Фильтр">
+      <button type="button" data-f="open" aria-pressed="true">Открытые</button>
+      <button type="button" data-f="closed" aria-pressed="false">Закрытые</button>
+    </div>
+    <ul class="orders" id="ol"></ul>
+    <p id="none" hidden>Здесь пусто.</p>
+    <p class="err" id="er" role="alert"></p>
+  </div>
+  <div id="sk"><div class="sk"></div><div class="sk"></div><div class="sk"></div></div>
+</main>
+<script>
+const $=s=>document.querySelector(s);
+const post=(u,b)=>fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b||{})}).then(async r=>({s:r.status,...await r.json().catch(()=>({ok:false,error:'Ошибка сервера'}))}));
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fmt=t=>new Date(t).toLocaleString('ru-RU',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'});
+const MAIN=['new','work','ready','done'], CLOSED=['done','cancel'];
+let data=null, filter='open';
+
+function render(){
+  const list=data.orders.filter(o=>CLOSED.includes(o.status)===(filter==='closed'));
+  $('#cnt').textContent=list.length?`${list.length} шт.`:'';
+  $('#none').hidden=list.length>0;
+  $('#none').textContent=filter==='open'?'Открытых заявок нет.':'Закрытых заявок нет.';
+  $('#ol').innerHTML=list.map(o=>`<li class="o" data-id="${o.id}">
+    <div class="row"><b>№ ${o.id} · ${esc(o.device)}</b><small>${fmt(o.created_at)}</small></div>
+    ${o.problem?`<p class="hint">${esc(o.problem)}</p>`:''}
+    <div class="who">${esc(o.name||'Без имени')} · <a href="tel:${esc(o.phone)}">${esc(o.phone)}</a> · ${esc(o.email)}${o.confirmed||Date.now()-o.created_at<30*60e3?'':'<br><span class="warn">Почта не подтверждена: возможна опечатка, лучше позвонить</span>'}</div>
+    <div class="st">${MAIN.map(s=>`<button type="button" data-s="${s}" aria-pressed="${o.status===s}">${esc(data.statuses[s])}</button>`).join('')}<button type="button" class="cx" data-s="cancel" aria-pressed="${o.status==='cancel'}">Отменена</button></div>
+    <label class="note">Заметка (клиент не видит)<input maxlength="500" value="${esc(o.note)}" data-note></label>
+  </li>`).join('');
+}
+async function load(){
+  const r=await fetch('/api/staff/orders').then(async r=>({s:r.status,...await r.json()})).catch(()=>({ok:false,s:0}));
+  $('#sk').hidden=true;
+  $('#out').hidden=r.s===401||r.s===0;
+  if(!r.ok){
+    $('#app').hidden=true; $('#deny').hidden=false;
+    $('#dh').textContent=r.s===403?'Нет доступа':'Нужен вход';
+    $('#dp').textContent=r.s===403?'Эта страница только для сотрудников.':'Войдите под рабочей почтой.';
+    return;
+  }
+  $('#deny').hidden=true; $('#app').hidden=false; $('#mine').hidden=false;
+  data=r; render();
+}
+$('.tabs').addEventListener('click',e=>{
+  const b=e.target.closest('[data-f]'); if(!b||!data) return;
+  filter=b.dataset.f;
+  document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-pressed',x===b));
+  render();
+});
+$('#ol').addEventListener('click',async e=>{
+  const b=e.target.closest('[data-s]'); if(!b) return;
+  const li=b.closest('li'), o=data.orders.find(x=>x.id==li.dataset.id);
+  if(o.status===b.dataset.s) return;
+  $('#er').textContent=''; li.querySelectorAll('button').forEach(x=>x.disabled=true);
+  const r=await post('/api/staff/order',{id:o.id,status:b.dataset.s});
+  if(r.ok){ o.status=r.status; o.statusText=r.statusText; o.updated_at=Date.now(); }
+  else $('#er').textContent=r.error||'Не получилось сохранить';
+  render();
+});
+$('#ol').addEventListener('change',async e=>{
+  if(!e.target.matches('[data-note]')) return;
+  const o=data.orders.find(x=>x.id==e.target.closest('li').dataset.id);
+  const r=await post('/api/staff/order',{id:o.id,note:e.target.value});
+  if(r.ok) o.note=r.note; else $('#er').textContent=r.error||'Заметка не сохранилась';
+});
+$('#out').addEventListener('click',async()=>{ await post('/api/logout'); location.href='/cabinet'; });
+/* раз в 30 секунд подтягиваем новые заявки, но не трогаем, пока человек печатает заметку */
+setInterval(()=>{ if(!document.hidden&&!document.activeElement.matches?.('[data-note]')) load(); },30000);
+load();
+</script>
+</body>
+</html>

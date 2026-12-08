@@ -1,0 +1,639 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Кабинет · Северный мост</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/pages.css">
+<style>
+/* вход */
+.login{margin:2rem auto 0;max-width:26rem}
+.login .head{display:flex;flex-direction:column;gap:.5rem}
+.demo{margin:1.5rem auto 0;max-width:26rem}
+.demo .cap{margin:0 0 .75rem .5rem}
+.demo ul{list-style:none;display:grid;gap:.5rem}
+.demo button{display:flex;align-items:center;gap:.75rem;width:100%;padding:.75rem;border-radius:1rem;text-align:left;transition:transform .3s var(--ease),background-color .3s var(--ease)}
+.demo button:hover{transform:translateY(-2px)}
+.demo button:active{transform:scale(.98)}
+.demo .ic{width:2.5rem;height:2.5rem;border-radius:999px;background:var(--blue-100);color:var(--blue-700);display:grid;place-items:center;flex:none}
+.demo .ic svg{width:1.25rem;height:1.25rem}
+.demo b{display:block;font-weight:600;font-size:.875rem;line-height:1.25rem}
+.demo span.t{display:block;font-size:.75rem;line-height:1rem;color:var(--ink-3)}
+.demo .go{margin-left:auto;color:var(--ink-3);width:1.25rem;height:1.25rem;flex:none}
+
+/* приветствие и плитки */
+.intro{display:flex;flex-direction:column;gap:.5rem;margin-bottom:1.5rem}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(9rem,1fr));gap:.75rem;margin-bottom:.75rem}
+.tile{position:relative;border-radius:1.5rem;padding:1rem 1.25rem;display:flex;flex-direction:column;gap:.25rem;text-align:left;width:100%;color:var(--ink)}
+.tile b{font-size:2.25rem;line-height:2.5rem;font-weight:600;letter-spacing:-.03em}
+.tile span{font-size:.875rem;line-height:1.25rem;color:var(--ink-2)}
+.tile.m b{font-size:1.5rem;line-height:2rem;letter-spacing:-.02em}
+button.tile{transition:transform .3s var(--ease),box-shadow .3s var(--ease)}
+button.tile:hover{transform:translateY(-2px)}
+button.tile:active{transform:scale(.98)}
+button.tile[aria-pressed=true]{box-shadow:0 0 0 2px var(--blue-600),0 1.5rem 3.75rem -1.75rem rgba(15,74,156,.38)}
+.tile.ready{background:#E2F5EC;border-color:rgba(20,147,90,.3);box-shadow:0 1.5rem 3.75rem -1.75rem rgba(20,147,90,.45)}
+.tile.ready b,.tile.ready span{color:#0C5E3A}
+.tile.ready::after{content:"";position:absolute;right:1rem;top:1rem;width:.625rem;height:.625rem;border-radius:50%;background:var(--ok);box-shadow:0 0 0 .25rem rgba(20,147,90,.18)}
+.tile.alert:not(.z){background:#FBDADC;border-color:rgba(214,32,42,.45)}
+.tile.alert:not(.z) b,.tile.alert:not(.z) span{color:#A3151D}
+.tile.alert:not(.z)::after{content:"";position:absolute;right:1rem;top:1rem;width:.625rem;height:.625rem;border-radius:50%;background:var(--red);box-shadow:0 0 0 .25rem rgba(214,32,42,.18)}
+button.tile.ready[aria-pressed=true]{box-shadow:0 0 0 2px var(--ok)}
+button.tile.alert:not(.z)[aria-pressed=true]{box-shadow:0 0 0 2px var(--red)}
+.money-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(11rem,1fr));gap:.75rem;margin-bottom:1rem}
+.chips{display:flex;flex-wrap:wrap;gap:.5rem;margin:.25rem 0 1rem}
+.chips button[aria-pressed=true]{background:var(--blue-600);border-color:var(--blue-600);color:#fff}
+.chips button[aria-pressed=true]:hover{background:var(--blue-600);color:#fff}
+.chips em{font-style:normal;color:var(--ink-3);font-weight:400}
+.chips button[aria-pressed=true] em{color:rgba(255,255,255,.7)}
+
+/* заявки */
+.list{display:grid;gap:.75rem}
+.o{border-radius:1.5rem;padding:1.5rem;display:flex;flex-direction:column;gap:1rem}
+.o .hd{display:flex;justify-content:space-between;align-items:flex-start;gap:.75rem}
+.o .hd b{display:block;font-size:1.125rem;line-height:1.75rem;font-weight:600;letter-spacing:-.01em}
+.o .hd small{display:block}
+.o .who{font-size:.875rem;line-height:1.25rem;color:var(--ink-2)}
+.o .who a{color:var(--blue-700);font-weight:500}
+.o .who a:hover{text-decoration:underline}
+.o .meta{display:flex;flex-wrap:wrap;gap:.25rem 1rem;font-size:.875rem;line-height:1.25rem;color:var(--ink-3)}
+.o .meta b{color:var(--ink);font-weight:500}
+.o .acts{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem}
+.o .acts .sp{margin-left:auto}
+.o.ready-now{box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 0 0 2px rgba(20,147,90,.35),0 1.5rem 3.75rem -1.75rem rgba(20,147,90,.35)}
+.o.late{box-shadow:0 0 0 2px rgba(214,32,42,.5),0 1.5rem 3.75rem -1.75rem rgba(15,74,156,.38)}
+.due{display:inline-flex;align-items:center;gap:.375rem;width:fit-content;font-size:.75rem;line-height:1rem;font-weight:600;padding:.25rem .625rem;border-radius:999px;background:var(--blue-50);color:var(--blue-700)}
+.due::before{content:"";width:.375rem;height:.375rem;border-radius:50%;background:currentColor}
+.due.late{background:#FBDADC;color:#B3141C}
+.due.soon{background:#FFF1DB;color:var(--warn)}
+.due.ready{background:#E2F5EC;color:var(--ok)}
+.due.none{background:#EEF1F6;color:var(--ink-2)}
+.say{border-radius:1rem;padding:.625rem .875rem;background:rgba(255,255,255,.6);border:1px solid var(--line);font-size:.875rem;line-height:1.25rem;color:var(--ink-2)}
+.say .cap{display:block}
+.say p{color:var(--ink)}
+.closed>summary{display:inline-flex;align-items:center;gap:.5rem;cursor:pointer;list-style:none;font-weight:500;font-size:.875rem;line-height:1.25rem;color:var(--ink-2);padding:.5rem .875rem;border-radius:999px;background:rgba(255,255,255,.7);border:1px solid rgba(255,255,255,.9);transition:color .3s var(--ease),background-color .3s var(--ease)}
+.closed>summary::-webkit-details-marker{display:none}
+.closed>summary:hover{color:var(--ink);background:#fff}
+.closed>summary svg{width:1rem;height:1rem;transition:transform .5s var(--ease)}
+.closed[open]>summary svg{transform:rotate(180deg)}
+.closed .list{margin-top:.75rem}
+
+/* линия ремонта: четыре шага, пройденные синие */
+.tl{list-style:none;display:grid;grid-template-columns:repeat(4,1fr);position:relative}
+.tl li{position:relative;padding-top:1.75rem;font-size:.875rem;line-height:1.25rem;color:var(--ink-3);display:flex;flex-direction:column;gap:.125rem}
+.tl li::before{content:"";position:absolute;left:0;right:0;top:.5rem;height:2px;background:var(--blue-100)}
+.tl li::after{content:"";position:absolute;left:0;top:0;width:1.0625rem;height:1.0625rem;border-radius:50%;background:#fff;border:2px solid var(--blue-200);transition:background-color .5s var(--ease),border-color .5s var(--ease)}
+.tl li.on{color:var(--ink)}
+.tl li.on::before{background:var(--blue-500)}
+.tl li.on::after{background:var(--blue-600);border-color:var(--blue-600)}
+.tl li.cur::after{box-shadow:0 0 0 .25rem rgba(31,122,240,.2)}
+.tl li.last::before{display:none}
+.tl li.on.cur::before{background:linear-gradient(90deg,var(--blue-500),var(--blue-100))}
+.tl li.bad{color:var(--red)}
+.tl li.bad::after{background:var(--red);border-color:var(--red)}
+.tl li.bad::before{background:var(--red)}
+.tl b{font-weight:600}
+.tl small{display:block}
+.empty{border-radius:1.5rem;padding:2rem 1.5rem;display:flex;flex-direction:column;align-items:flex-start;gap:1rem}
+.ready-note{border-radius:1.5rem;padding:1rem 1.5rem;margin-bottom:1rem;display:flex;gap:.75rem;align-items:center;background:#E2F5EC;border:1px solid rgba(20,147,90,.25);color:#0C5E3A}
+.ready-note p{color:inherit}
+.ready-note .arr{flex:none}
+.ready-note svg{width:1.5rem;height:1.5rem}
+
+/* команда */
+.team{display:grid;grid-template-columns:repeat(auto-fill,minmax(16rem,1fr));gap:.75rem}
+.team .m{border-radius:1.5rem;padding:1.5rem;display:flex;flex-direction:column;gap:1rem}
+.team .m .n{display:flex;align-items:center;gap:.75rem}
+.team .m .n b{display:block;font-weight:600}
+.team .m dl{display:grid;grid-template-columns:1fr auto;gap:.25rem .75rem;font-size:.875rem;line-height:1.25rem;color:var(--ink-2)}
+.team .m dd{font-weight:600;color:var(--ink);text-align:right}
+.team .m dd.bad{color:var(--red)}
+
+/* окно заявки */
+.fs{display:grid;gap:1rem}
+.fs .row2{display:grid;grid-template-columns:1fr 1fr;gap:.75rem}
+.shh{display:flex;justify-content:space-between;align-items:flex-start;gap:.75rem}
+.shh .x{width:2.25rem;height:2.25rem;border-radius:999px;display:grid;place-items:center;flex:none;background:none;color:var(--ink-3);transition:background-color .3s var(--ease),color .3s var(--ease)}
+.shh .x:hover{background:var(--blue-50);color:var(--ink)}
+.shh .x svg{width:1.25rem;height:1.25rem}
+.sheet .foot{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;justify-content:flex-end}
+.sheet .foot .cta{width:auto}
+
+/* профиль */
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:.75rem;align-items:start}
+.pf .who{display:flex;align-items:center;gap:1rem}
+.pf .who .ava{width:3.5rem;height:3.5rem;font-size:1.125rem}
+.pf .who b{display:block;font-size:1.125rem;line-height:1.75rem;font-weight:600}
+.pf .note{border-radius:1rem;padding:.75rem 1rem;background:var(--blue-50);color:var(--blue-800);font-size:.875rem;line-height:1.25rem}
+.sk{height:7rem;border-radius:1.5rem;background:var(--blue-100);opacity:.5}
+.sk+.sk{margin-top:.75rem}
+.view{animation:rise .6s var(--ease)}
+@keyframes rise{from{opacity:0;transform:translateY(1rem)}}
+@media (max-width:640px){
+  .hero{font-size:1.875rem;line-height:2.25rem}
+  .grid2,.fs .row2{grid-template-columns:1fr}
+  .tiles{grid-template-columns:repeat(auto-fit,minmax(7rem,1fr));gap:.5rem}
+  .tile{padding:.75rem 1rem;border-radius:1.25rem}
+  .tile b{font-size:1.875rem;line-height:2.25rem}
+  .tile.m b{font-size:1.25rem;line-height:1.75rem}
+  .o{padding:1rem}
+  .tl li{font-size:.75rem;line-height:1rem;padding-right:.25rem}
+  .tl b{letter-spacing:-.01em}
+  .sheet .foot .cta{flex:1}
+}
+@media (prefers-reduced-motion:reduce){.view{animation:none}}
+</style>
+</head>
+<body>
+<div class="aura" aria-hidden="true"><i class="b1"></i><i class="b2"></i><i class="b3"></i></div>
+<a class="skip" href="#c">К содержимому</a>
+<main id="main">
+  <header class="bar">
+    <a class="logo" href="/" aria-label="Северный мост, на сайт"><img src="/logo.svg" alt="Северный мост"></a>
+    <nav class="tabs glass" id="nav" aria-label="Разделы кабинета" hidden></nav>
+    <div class="side">
+      <a class="back" href="/"><span data-i="left"></span>На сайт</a>
+      <span class="ava" id="ava" hidden></span>
+      <button class="exit" id="out" type="button" hidden>Выйти</button>
+    </div>
+  </header>
+
+  <div id="c">
+    <div id="sk"><div class="sk"></div><div class="sk"></div><div class="sk"></div></div>
+
+    <section id="login" hidden>
+      <div class="login glass card">
+        <div class="head"><h1>Вход в кабинет</h1><p class="hint">Здесь видно, как идёт ремонт. Профиль создаётся после первой заявки.</p></div>
+        <form id="lf" novalidate>
+          <label for="lg">Логин или почта<input id="lg" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="120" required></label>
+          <label for="pw" style="margin-top:.75rem">Пароль
+            <span class="pw"><input id="pw" type="password" autocomplete="current-password" maxlength="100" required><button class="eye" id="eye" type="button" aria-label="Показать пароль"></button></span>
+          </label>
+          <p class="err" id="le" role="alert" style="margin-top:.5rem"></p>
+          <button class="cta" id="go" type="submit"><span>Войти</span><span class="arr" data-i="arrow"></span></button>
+        </form>
+        <div><button class="link" id="fg" type="button">Забыли пароль?</button><p class="ok" id="fo" role="status"></p></div>
+      </div>
+      <div class="demo" id="demo" hidden>
+        <p class="cap">Тестовые профили: нажмите, чтобы войти без ввода</p>
+        <ul id="demol"></ul>
+      </div>
+    </section>
+
+    <section id="app" hidden>
+      <div class="view" id="v-orders"></div>
+      <div class="view" id="v-team" hidden></div>
+      <div class="view" id="v-profile" hidden></div>
+    </section>
+  </div>
+</main>
+<script>
+const $=s=>document.querySelector(s);
+const post=(u,b)=>fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b||{})}).then(async r=>({s:r.status,...await r.json().catch(()=>({ok:false,error:'Ошибка сервера'}))}));
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const MONTHS=['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
+const MONTHS_N=['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
+const HOUR=36e5, DAY=864e5;
+const dShort=t=>{const d=new Date(t);return `${d.getDate()} ${MONTHS[d.getMonth()]}`};
+const dTime=t=>`${dShort(t)}, ${new Date(t).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})}`;
+const isoDay=t=>{const d=new Date(t),p=n=>String(n).padStart(2,'0');return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`};
+const isoLabel=s=>dShort(new Date(s+'T12:00'));
+const rub=n=>n==null?'не указана':Number(n).toLocaleString('ru-RU')+' ₽';
+const dur=ms=>{const h=Math.floor(ms/HOUR);return h<1?'меньше часа':h<48?`${h} ч`:`${Math.floor(h/24)} дн.`};
+const ROLE={client:'Клиент',master:'Мастер',admin:'Администратор'};
+const I=(p)=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+const ICON={
+  arrow:I('<path d="M5 12h14M13 6l6 6-6 6"/>'),
+  left:I('<path d="M19 12H5M11 6l-6 6 6 6"/>'),
+  prev:I('<path d="M15 6l-6 6 6 6"/>'),
+  next:I('<path d="M9 6l6 6-6 6"/>'),
+  chev:I('<path d="M6 9l6 6 6-6"/>'),
+  x:I('<path d="M6 6l12 12M18 6L6 18"/>'),
+  client:I('<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.5-6 8-6s8 2 8 6"/>'),
+  master:I('<path d="M14.5 6.5a4 4 0 0 0 5 5l-9.5 9.5a2.1 2.1 0 0 1-3-3z"/><path d="M14.5 6.5l3-3 3 3-3 3"/>'),
+  admin:I('<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>'),
+  eye:I('<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'),
+  eyeoff:I('<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M4 4l16 16"/>'),
+  done:I('<path d="M5 12l5 5 9-10"/>'),
+  check:I('<path d="M5 12l5 5 9-10"/>'),
+};
+const paint=(root=document)=>root.querySelectorAll('[data-i]').forEach(e=>{e.innerHTML=ICON[e.dataset.i]});
+
+let me=null, staff=null, tab='orders', filter=null, demo=false, closedOpen=false, sig='';
+const isStaff=()=>me.role!=='client', isAdmin=()=>me.role==='admin';
+const initials=n=>(n||'?').split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase();
+const greet=()=>{const h=new Date().getHours();return h<5?'Доброй ночи':h<12?'Доброе утро':h<18?'Добрый день':'Добрый вечер'};
+const open=o=>o.status!=='done'&&o.status!=='cancel';
+const badge=o=>`<span class="badge ${o.status}">${esc(o.statusText)}</span>`;
+
+/* ---------- шапка ---------- */
+const TABS={client:[['orders','Мои заявки'],['profile','Профиль']],master:[['orders','Очередь'],['profile','Профиль']],admin:[['orders','Заявки'],['team','Команда'],['profile','Профиль']]};
+function renderTop(){
+  $('#nav').hidden=!me; $('#ava').hidden=!me; $('#out').hidden=!me;
+  if(!me) return;
+  $('#ava').textContent=initials(me.name||me.login||me.email);
+  $('#nav').innerHTML=TABS[me.role].map(([k,t])=>`<button type="button" data-tab="${k}" ${tab===k?'aria-current="page"':''}>${t}</button>`).join('');
+  for(const k of ['orders','team','profile']) $('#v-'+k).hidden=k!==tab;
+}
+
+/* ---------- клиент ---------- */
+const STEPS=[['new','Принята'],['quote','Оценена'],['work','В ремонте'],['ready','Готово'],['done','Выдано']];
+function timeline(o){
+  const at=Object.fromEntries(o.steps.map(s=>[s.status,s.at]));
+  const cancelled=o.status==='cancel';
+  const items=STEPS.filter(([k])=>!(cancelled&&k!=='new'&&!at[k])&&!(k==='quote'&&!at.quote&&o.status!=='new'&&o.status!=='quote'));
+  if(cancelled) items.push(['cancel','Отменена']);
+  const nonCancel=items.length;
+  return `<ol class="tl" style="grid-template-columns:repeat(${nonCancel},1fr)">${items.map(([k,t],i)=>`<li class="${at[k]?'on':''} ${k===o.status?'cur':''} ${k==='cancel'?'bad':''} ${i===nonCancel-1?'last':''}"><b>${t}</b>${at[k]?`<small>${dShort(at[k])}</small>`:'<small>&nbsp;</small>'}</li>`).join('')}</ol>`;
+}
+function clientOrder(o){
+  const eta=o.eta&&(o.status==='new'||o.status==='quote'||o.status==='work')?`<span>Ориентировочно готово: <b>${dShort(o.eta)}</b></span>`:'';
+  const price=o.price!=null?`<span>Стоимость: <b>${rub(o.price)}</b></span>`:'';
+  return `<article class="o glass ${o.status==='ready'?'ready-now':''}">
+    <div class="hd"><div><b>№ ${o.id} · ${esc(o.device)}</b><small>Заявка от ${dShort(o.created_at)}</small></div>${badge(o)}</div>
+    ${o.problem?`<p class="hint">${esc(o.problem)}</p>`:''}
+    ${timeline(o)}
+    <div class="meta">${o.master?`<span>Мастер: <b>${esc(o.master)}</b></span>`:'<span>Мастера назначим сегодня</span>'}${eta}${price}</div>
+    ${o.status==='quote'?`<div class="say"><span class="cap">Что дальше</span><p>Мастер оценил ремонт и позвонит вам, чтобы согласовать цену. Устройство несите после звонка. Не дождались? Позвоните <a href="tel:+73432222717"><b>+7 343 222 27 17</b></a>.</p></div>`:''}
+    ${o.client_note?`<div class="say"><span class="cap">Комментарий мастера</span><p>${esc(o.client_note)}</p></div>`:''}
+  </article>`;
+}
+function renderClient(){
+  const list=me.orders, op=list.filter(open), cl=list.filter(o=>!open(o)), ready=list.filter(o=>o.status==='ready'), work=list.filter(o=>o.status==='work');
+  const first=(me.name||'').split(' ')[0];
+  $('#v-orders').innerHTML=`
+    <div class="intro"><h1 class="hero">${greet()}${first?`, ${esc(first)}`:''}</h1><p class="lead">${op.length?'Вот как идёт ремонт ваших устройств.':'Здесь будут ваши заявки и этапы ремонта.'}</p></div>
+    <div class="tiles"><div class="tile glass ready"><b>${ready.length}</b><span>готово к выдаче</span></div><div class="tile glass"><b>${work.length}</b><span>в ремонте</span></div><div class="tile glass"><b>${list.length}</b><span>всего заявок</span></div></div>
+    ${ready.map(o=>`<div class="ready-note"><span class="arr" style="width:1.5rem;height:1.5rem;display:block" data-i="done"></span><p><b>${esc(o.device)}</b> готов${o.price!=null?`, к оплате ${rub(o.price)}`:''}. Можно забирать: приезжайте в сервис или позвоните <a href="tel:+73432222717"><b>+7 343 222 27 17</b></a>.</p></div>`).join('')}
+    <div class="list">${op.map(clientOrder).join('')||`<div class="empty glass"><h2>Заявок в ремонте нет</h2><p>Принесёте или привезёте устройство, и ход ремонта появится здесь.</p><a class="cta inline" href="/#zayavka"><span>Оставить заявку</span><span class="arr" data-i="arrow"></span></a></div>`}</div>
+    ${cl.length?`<details class="closed" style="margin-top:1rem" ${closedOpen?'open':''}><summary><span>Завершённые заявки (${cl.length})</span><span data-i="chev"></span></summary><div class="list">${cl.map(clientOrder).join('')}</div></details>`:''}`;
+  paint($('#v-orders'));
+}
+
+/* ---------- срочность ---------- */
+const mineOf=o=>o.master_id===me.id;
+/* late: срок вышел или новая заявка ждёт без мастера больше суток; soon: срок в ближайшие сутки */
+function urgency(o){
+  if(!open(o)) return {k:'closed'};
+  const t=Date.now();
+  if(o.status==='ready') return {k:'ready',text:`Ждёт клиента с ${dShort(o.updated_at)}`};
+  if(o.status==='quote'){ const w=t-o.updated_at; return w>DAY?{k:'late',at:o.updated_at+DAY,text:`Клиент молчит ${dur(w)}, позвоните ещё раз`}:{k:'soon',at:o.updated_at,text:'Позвоните клиенту и согласуйте цену'}; }
+  if(o.eta&&o.eta<t) return {k:'late',at:o.eta,text:`Срок вышел ${dur(t-o.eta)} назад`};
+  if(!o.eta&&o.status==='new'&&t-o.created_at>DAY) return {k:'late',at:o.created_at+DAY,text:`Не взята уже ${dur(t-o.created_at)}`};
+  if(o.eta&&o.eta-t<DAY) return {k:'soon',at:o.eta,text:`Горит: срок ${dShort(o.eta)}`};
+  if(o.eta) return {k:'ok',at:o.eta,text:`Срок ${dShort(o.eta)}`};
+  return {k:'none',at:o.created_at,text:o.status==='new'?'Новая заявка':'Срок не назначен'};
+}
+const G={late:0,soon:1,ok:2,none:3,ready:4,closed:5};
+const byUrg=(a,b)=>{const x=urgency(a),y=urgency(b);return G[x.k]-G[y.k]||(x.at??a.created_at)-(y.at??b.created_at)||b.id-a.id};
+const isLate=o=>urgency(o).k==='late', isSoon=o=>urgency(o).k==='soon';
+
+/* ---------- мастер и администратор ---------- */
+const NEXT={new:['quote','Оценить'],quote:['work','Согласен, устройство у нас'],work:['ready','Готово'],ready:['done','Выдать клиенту']};
+const PREV={quote:'new',work:'quote',ready:'work',done:'ready',cancel:'new'};
+function filters(){
+  const O=staff.orders, op=O.filter(open), closed=O.filter(o=>!open(o));
+  if(isAdmin()) return [
+    ['late','Просрочено',op.filter(isLate),'alert'],
+    ['soon','Горят',op.filter(isSoon)],
+    ['free','Без мастера',op.filter(o=>!o.master_id)],
+    ['work','В ремонте',op.filter(o=>o.status==='work')],
+    ['ready','Готово к выдаче',op.filter(o=>o.status==='ready'),'ready'],
+    ['all','Все открытые',op],['closed','Закрытые',closed]];
+  return [
+    ['mine','Мои в работе',op.filter(mineOf)],
+    ['late','Просрочено',op.filter(o=>(mineOf(o)||!o.master_id)&&isLate(o)),'alert'],
+    ['free','Свободные',op.filter(o=>!o.master_id)],
+    ['ready','Готово к выдаче',op.filter(o=>o.status==='ready'&&mineOf(o)),'ready'],
+    ['all','Все открытые',op],['closed','Закрытые',closed]];
+}
+const EMPTY={late:'Просроченных заявок нет',soon:'Горящих заявок нет',free:'Свободных заявок нет',mine:'У вас нет заявок в работе',ready:'Готовых к выдаче нет',work:'В ремонте пусто',closed:'Закрытых заявок пока нет',all:'Открытых заявок нет'};
+function staffOrder(o){
+  const can=isAdmin()||!o.master_id||mineOf(o), u=urgency(o);
+  const nx=NEXT[o.status], pv=PREV[o.status];
+  const profit=o.price!=null&&o.cost!=null?o.price-o.cost:null;
+  const money=[`<span>Сумма: <b>${rub(o.price)}</b></span>`,o.cost!=null?`<span>Закупка: <b>${rub(o.cost)}</b></span>`:'',profit!=null?`<span>Прибыль: <b>${rub(profit)}</b></span>`:''].join('');
+  return `<article class="o glass ${u.k==='late'?'late':''}" data-id="${o.id}">
+    <div class="hd"><div><b>№ ${o.id} · ${esc(o.device)}</b><small>Принята ${dTime(o.created_at)}</small></div>${badge(o)}</div>
+    ${u.text?`<span class="due ${u.k}">${u.text}</span>`:''}
+    ${o.problem?`<p class="hint">${esc(o.problem)}</p>`:''}
+    <div class="who">${esc(o.name||'Без имени')} · <a href="tel:${esc(o.phone)}">${esc(o.phone)}</a> · ${esc(o.email)}${o.confirmed||Date.now()-o.created_at<30*60e3?'':'<br><span class="warn">Почта не подтверждена: возможна опечатка, лучше позвонить</span>'}</div>
+    <div class="meta"><span>Мастер: <b>${o.master?esc(o.master):'не назначен'}</b></span>${open(o)||o.price!=null?money:''}</div>
+    ${o.client_note?`<div class="say"><span class="cap">Клиент видит</span><p>${esc(o.client_note)}</p></div>`:''}
+    ${o.note?`<div class="say"><span class="cap">Заметка, клиент её не видит</span><p>${esc(o.note)}</p></div>`:''}
+    ${can?`<div class="acts">
+      ${nx?`<button class="sm pri" type="button" data-act="adv" data-v="${nx[0]}">${nx[1]}</button>`:`<button class="sm" type="button" data-act="back" data-v="${pv}">${o.status==='done'?'Вернуть в готовые':'Вернуть в новые'}</button>`}
+      <button class="sm" type="button" data-act="edit">Изменить</button>
+      ${pv&&nx?`<button class="sm" type="button" data-act="back" data-v="${pv}">Назад</button>`:''}
+      ${open(o)?`<button class="sm dng sp" type="button" data-act="adv" data-v="cancel">Отменить</button>`:''}
+    </div>`:''}
+  </article>`;
+}
+function defaultFilter(F){
+  const has=k=>F.find(f=>f[0]===k)[2].length;
+  return ['late','mine','free','ready','all'].find(k=>F.some(f=>f[0]===k)&&has(k))||'all';
+}
+function renderStaff(){
+  const O=staff.orders, F=filters();
+  if(!F.some(f=>f[0]===filter)) filter=defaultFilter(F);
+  const cur=F.find(f=>f[0]===filter);
+  const list=filter==='closed'?[...cur[2]].sort((a,b)=>b.updated_at-a.updated_at):[...cur[2]].sort(byUrg);
+  const tiles=F.slice(0,-2), chips=F.slice(-2);
+  const t=Date.now(), d30=O.filter(o=>o.status==='done'&&t-o.updated_at<30*DAY&&o.price!=null);
+  const rev=d30.reduce((s,o)=>s+o.price,0), prof=d30.reduce((s,o)=>s+o.price-(o.cost||0),0);
+  $('#v-orders').innerHTML=`
+    <div class="intro"><h1 class="hero">${isAdmin()?'Заявки':'Очередь'}</h1><p class="lead">${isAdmin()?'Все заявки сервиса: что горит, кто ведёт и сколько заработано.':'Сначала то, что горит. Свободные заявки можно взять в работу.'}</p></div>
+    <div class="tiles">${tiles.map(([k,n,l,c])=>`<button class="tile glass ${c||''} ${c==='alert'&&!l.length?'z':''}" type="button" data-filter="${k}" aria-pressed="${k===filter}"><b>${l.length}</b><span>${n}</span></button>`).join('')}</div>
+    ${isAdmin()?`<div class="money-row"><div class="tile m glass"><b>${rub(rev)}</b><span>выручка за 30 дней</span></div><div class="tile m glass"><b>${rub(prof)}</b><span>прибыль за 30 дней</span></div><div class="tile m glass"><b>${d30.length?rub(Math.round(rev/d30.length)):'—'}</b><span>средний чек</span></div></div>`:''}
+    <div class="chips" role="group" aria-label="Фильтр">${chips.map(([k,n,l])=>`<button class="sm" type="button" data-filter="${k}" aria-pressed="${k===filter}">${n} <em>${l.length}</em></button>`).join('')}</div>
+    <div class="list">${list.map(staffOrder).join('')||`<div class="empty glass"><h2>${EMPTY[filter]}</h2><p>Когда что-то появится, заявка будет здесь.</p></div>`}</div>
+    <p class="err" id="er" role="alert" style="margin-top:.75rem"></p>`;
+}
+function renderTeam(){
+  const O=staff.orders, t=Date.now();
+  $('#v-team').innerHTML=`<div class="intro"><h1 class="hero">Команда</h1><p class="lead">Кто сколько ведёт, что просрочено и сколько принесли за 30 дней.</p></div>
+    <div class="team">${staff.masters.map(m=>{
+      const mine=O.filter(o=>o.master_id===m.id), late=mine.filter(o=>open(o)&&isLate(o)).length;
+      const d30=mine.filter(o=>o.status==='done'&&t-o.updated_at<30*DAY&&o.price!=null);
+      const rev=d30.reduce((s,o)=>s+o.price,0), prof=d30.reduce((s,o)=>s+o.price-(o.cost||0),0);
+      return `<div class="m glass"><div class="n"><span class="ava">${esc(initials(m.name||m.email))}</span><div><b>${esc(m.name||m.email)}</b><small>${ROLE[m.role==='staff'?'master':m.role]}</small></div></div>
+      <dl><dt>В ремонте</dt><dd>${mine.filter(o=>o.status==='work').length}</dd><dt>Просрочено</dt><dd class="${late?'bad':''}">${late}</dd><dt>Готово, ждут клиента</dt><dd>${mine.filter(o=>o.status==='ready').length}</dd><dt>Выдано за 30 дней</dt><dd>${d30.length}</dd><dt>Выручка</dt><dd>${rub(rev)}</dd><dt>Прибыль</dt><dd>${rub(prof)}</dd></dl></div>`}).join('')}</div>`;
+}
+
+/* ---------- свои список и календарь ---------- */
+const pop=document.createElement('div'); pop.className='pop'; document.body.append(pop);
+let popFor=null, popCb=null, cal=null;
+function place(btn){
+  const r=btn.getBoundingClientRect(), vw=innerWidth, vh=innerHeight;
+  pop.style.maxHeight=''; pop.style.minWidth=pop.classList.contains('lst')?r.width+'px':'';
+  const w=pop.offsetWidth, h=pop.offsetHeight;
+  let top=r.bottom+6, left=Math.min(Math.max(8,r.left),vw-w-8);
+  if(top+h>vh-8){ if(r.top-h-6>8) top=r.top-h-6; else pop.style.maxHeight=Math.max(120,vh-top-8)+'px'; }
+  pop.style.left=left+'px'; pop.style.top=top+'px';
+}
+function openPop(btn,html,cls,cb){
+  if(popFor===btn){ closePop(); return; }
+  if(popFor) popFor.setAttribute('aria-expanded','false');
+  popFor=btn; popCb=cb; pop.className='pop '+cls; pop.innerHTML=html; paint(pop);
+  btn.setAttribute('aria-expanded','true'); place(btn);
+  requestAnimationFrame(()=>pop.classList.add('on'));
+}
+function closePop(focusBack=true){
+  if(!popFor) return;
+  pop.classList.remove('on'); popFor.setAttribute('aria-expanded','false');
+  if(focusBack&&popFor.isConnected) popFor.focus();
+  popFor=null; popCb=null;
+}
+function openSelect(btn,opts,cur,cb){
+  openPop(btn,`<div role="listbox">${opts.map(([v,t])=>`<button class="opt" type="button" role="option" data-v="${esc(v)}" aria-selected="${v===cur}"><span>${esc(t)}</span>${v===cur?'<span data-i="check"></span>':''}</button>`).join('')}</div>`,'lst',cb);
+  (pop.querySelector('[aria-selected=true]')||pop.querySelector('.opt')).focus();
+}
+function calHTML(){
+  const {y,m,sel,min}=cal, first=(new Date(y,m,1).getDay()+6)%7, days=new Date(y,m+1,0).getDate(), today=isoDay(Date.now());
+  let cells='<span></span>'.repeat(first);
+  for(let d=1;d<=days;d++){
+    const iso=isoDay(new Date(y,m,d,12));
+    cells+=`<button class="d ${iso===today?'today':''} ${iso===sel?'on':''}" type="button" data-day="${iso}" ${iso<min?'disabled':''} aria-label="${d} ${MONTHS[m]}" ${iso===sel?'aria-pressed="true"':''}>${d}</button>`;
+  }
+  return `<div class="ch"><button class="nv" type="button" data-nav="-1" aria-label="Предыдущий месяц" data-i="prev"></button><b>${MONTHS_N[m]} ${y}</b><button class="nv" type="button" data-nav="1" aria-label="Следующий месяц" data-i="next"></button></div>
+    <div class="gr">${['Пн','Вт','Ср','Чт','Пт','Сб','Вс'].map(w=>`<span class="wd">${w}</span>`).join('')}${cells}</div>
+    <div class="qk"><button type="button" data-q="0">Сегодня</button><button type="button" data-q="1">Завтра</button><button type="button" data-q="3">Через 3 дня</button><button type="button" data-q="7">Через неделю</button><button type="button" data-q="x">Без срока</button></div>`;
+}
+function openCal(btn,sel,cb){
+  const base=sel?new Date(sel+'T12:00'):new Date();
+  cal={y:base.getFullYear(),m:base.getMonth(),sel,min:isoDay(Date.now())};
+  openPop(btn,calHTML(),'cal',cb);
+  (pop.querySelector('.d.on')||pop.querySelector('.d:not(:disabled)'))?.focus();
+}
+pop.addEventListener('click',e=>{
+  const o=e.target.closest('.opt'), d=e.target.closest('[data-day]'), n=e.target.closest('[data-nav]'), q=e.target.closest('[data-q]');
+  if(o){ const cb=popCb; closePop(); cb(o.dataset.v); }
+  else if(d){ const cb=popCb; closePop(); cb(d.dataset.day); }
+  else if(q){ const cb=popCb; closePop(); cb(q.dataset.q==='x'?'':isoDay(Date.now()+ +q.dataset.q*DAY)); }
+  else if(n){ const dt=new Date(cal.y,cal.m+ +n.dataset.nav,1); cal.y=dt.getFullYear(); cal.m=dt.getMonth(); pop.innerHTML=calHTML(); paint(pop); place(popFor); pop.querySelector(`[data-nav="${n.dataset.nav}"]`).focus(); }
+});
+pop.addEventListener('keydown',e=>{
+  if(e.key!=='ArrowDown'&&e.key!=='ArrowUp') return;
+  const items=[...pop.querySelectorAll('.opt')]; if(!items.length) return;
+  e.preventDefault(); const i=items.indexOf(document.activeElement);
+  items[(i+(e.key==='ArrowDown'?1:-1)+items.length)%items.length].focus();
+});
+document.addEventListener('pointerdown',e=>{ if(popFor&&!pop.contains(e.target)&&!popFor.contains(e.target)) closePop(false); });
+document.addEventListener('scroll',e=>{ if(popFor&&!pop.contains(e.target)) closePop(false); },true);
+addEventListener('resize',()=>closePop(false));
+
+/* ---------- окно заявки: продвинуть или изменить ---------- */
+let sh=null, shade=null, opener=null;
+const TITLE={quote:'Оценить ремонт',work:'Принять устройство в ремонт',ready:'Отметить готовой',done:'Выдать клиенту',cancel:'Отменить заявку',new:'Вернуть в новые'};
+const GO={quote:'Оценить и сообщить клиенту',work:'В ремонт',ready:'Готово, сообщить клиенту',done:'Выдать и закрыть',cancel:'Отменить заявку',new:'Вернуть'};
+const pickBtn=(key,label,text,ph,req)=>`<div class="fld"><span class="lab" id="l-${key}">${label}${req?' <em>*</em>':''}</span><button class="pick" type="button" data-pick="${key}" aria-haspopup="${key==='eta'?'dialog':'listbox'}" aria-expanded="false" aria-labelledby="l-${key}"><span class="${text?'':'ph'}">${text?esc(text):ph}</span><span data-i="chev"></span></button></div>`;
+const masterName=id=>{const m=staff.masters.find(x=>x.id===id);return m?(m.name||m.email):''};
+function sheetHTML(){
+  const {o,target:T,edit,v}=sh;
+  const showMaster=isAdmin()&&T!=='cancel'&&T!=='done', showEta=T==='new'||T==='quote'||T==='work', showMoney=T==='quote'||T==='work'||T==='ready'||T==='done', Q=T==='quote';
+  return `<form class="fs" id="shf" novalidate>
+    <div class="shh"><div><h2 id="sht">${edit?`Заявка № ${o.id}`:TITLE[T]}</h2><p class="hint">№ ${o.id} · ${esc(o.device)} · ${esc(o.name||'без имени')}</p></div><button class="x" type="button" data-sh="close" aria-label="Закрыть" data-i="x"></button></div>
+    ${showMaster||showEta?`<div class="row2">${showMaster?pickBtn('master','Мастер',masterName(v.master),'Не назначен',T==='work'||Q):''}${showEta?pickBtn('eta','Срок готовности',v.eta?isoLabel(v.eta):'','Выбрать дату',Q):''}</div>`:''}
+    ${showMoney?`<div class="row2">
+      <label class="fld"><span class="lab">${T==='ready'?'Итоговая сумма для клиента <em>*</em>':Q?'Цена для клиента <em>*</em>':'Сумма для клиента'}</span><span class="money"><input name="price" inputmode="numeric" autocomplete="off" maxlength="9" value="${esc(v.price)}" placeholder="0"></span></label>
+      <label class="fld"><span class="lab">Закупка запчастей, клиент не видит</span><span class="money"><input name="cost" inputmode="numeric" autocomplete="off" maxlength="9" value="${esc(v.cost)}" placeholder="0"></span></label></div>`:''}
+    ${Q||T==='ready'||T==='done'?`<label class="fld"><span class="lab">Комментарий клиенту: он увидит его в кабинете и в письме</span><textarea name="client_note" maxlength="500" rows="3" placeholder="${Q?'Что будем делать и почему такая цена':'Что сделали, что заменили, гарантия'}">${esc(v.client_note)}</textarea></label>`:''}
+    <label class="fld"><span class="lab">${T==='cancel'?'Причина отмены, клиент её не видит':'Заметка для своих, клиент её не видит'}</span><textarea name="note" maxlength="500" rows="2">${esc(v.note)}</textarea></label>
+    ${T==='work'&&!edit&&(o.status==='new'||o.status==='quote')?`<label class="chk"><input type="checkbox" name="received"><span class="box" data-i="check"></span><span>Клиент согласен, устройство у нас<small>Без этой отметки в ремонт не взять</small></span></label>`:''}
+    ${T==='done'?`<label class="chk"><input type="checkbox" name="returned"><span class="box" data-i="check"></span><span>Устройство передано клиенту<small>Без этой отметки заявку не закрыть</small></span></label>`:''}
+    <p class="err" id="she" role="alert"></p>
+    <div class="foot"><button class="sm" type="button" data-sh="close">Отмена</button><button class="cta inline" id="shg" type="submit"><span>${edit?'Сохранить':GO[T]}</span><span class="arr" data-i="arrow"></span></button></div>
+  </form>`;
+}
+function openSheet(id,target,edit){
+  const o=staff.orders.find(x=>x.id==id); if(!o) return;
+  const T=edit?o.status:target;
+  sh={o,target:T,edit:!!edit,v:{
+    master:o.master_id??(isAdmin()?null:me.id),
+    eta:o.eta?isoDay(o.eta):(T==='work'||T==='quote'?isoDay(Date.now()+3*DAY):''),
+    price:o.price??'',cost:o.cost??'',client_note:o.client_note||'',note:o.note||''}};
+  opener=document.activeElement;
+  shade=document.createElement('div'); shade.className='shade';
+  shade.innerHTML=`<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sht">${sheetHTML()}</div>`;
+  document.body.append(shade); paint(shade); document.body.style.overflow='hidden';
+  requestAnimationFrame(()=>shade.classList.add('on'));
+  (shade.querySelector('input,textarea,.pick')||shade.querySelector('button')).focus({preventScroll:true});
+}
+function closeSheet(){
+  if(!shade) return;
+  closePop(false);
+  const el=shade, back=opener; shade=null; sh=null; opener=null;
+  el.classList.remove('on'); setTimeout(()=>el.remove(),400);
+  document.body.style.overflow='';
+  if(back&&back.isConnected) back.focus({preventScroll:true});
+}
+document.addEventListener('click',e=>{
+  if(!shade) return;
+  if(e.target===shade||e.target.closest('[data-sh=close]')){ closeSheet(); return; }
+  const p=e.target.closest('[data-pick]'); if(!p||!sh) return;
+  const v=sh.v, set=t=>{ const s=p.firstElementChild; s.textContent=t||(p.dataset.pick==='eta'?'Выбрать дату':'Не назначен'); s.classList.toggle('ph',!t); };
+  if(p.dataset.pick==='master') openSelect(p,[['','Не назначен'],...staff.masters.map(m=>[String(m.id),m.name||m.email])],String(v.master??''),val=>{ v.master=val?+val:null; set(masterName(v.master)); p.focus(); });
+  else openCal(p,v.eta,val=>{ v.eta=val; set(val?isoLabel(val):''); p.focus(); });
+});
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){ if(popFor){ closePop(); e.stopPropagation(); } else if(shade) closeSheet(); return; }
+  if(e.key==='Tab'&&shade&&!popFor){
+    const f=[...shade.querySelectorAll('button,input,textarea')].filter(x=>!x.disabled&&x.offsetParent!==null||x.type==='checkbox');
+    if(!f.length) return; const a=document.activeElement;
+    if(e.shiftKey&&a===f[0]){ e.preventDefault(); f[f.length-1].focus(); }
+    else if(!e.shiftKey&&a===f[f.length-1]){ e.preventDefault(); f[0].focus(); }
+  }
+});
+const digits=s=>{ const t=String(s??'').replace(/[\s ₽]/g,''); return t===''?null:/^\d+$/.test(t)?+t:NaN; };
+document.addEventListener('submit',async e=>{
+  if(e.target.id!=='shf') return;
+  e.preventDefault();
+  const {o,target:T,edit,v}=sh, f=e.target, er=$('#she'), el=n=>f.elements[n];
+  er.textContent='';
+  const price=el('price')?digits(el('price').value):undefined, cost=el('cost')?digits(el('cost').value):undefined;
+  if(Number.isNaN(price)||Number.isNaN(cost)){ er.textContent='Сумма: только цифры, в рублях'; return; }
+  if(!edit&&(T==='work'||T==='quote')&&isAdmin()&&!v.master){ er.textContent='Выберите мастера'; return; }
+  if(!edit&&T==='quote'&&!price){ er.textContent='Укажите цену для клиента'; el('price').focus(); return; }
+  if(!edit&&T==='quote'&&!v.eta){ er.textContent='Укажите срок готовности'; return; }
+  if(el('received')&&!el('received').checked){ er.textContent='Отметьте, что клиент согласен и устройство у нас'; return; }
+  if(!edit&&T==='ready'&&!price){ er.textContent='Укажите итоговую сумму для клиента'; el('price').focus(); return; }
+  if(!edit&&T==='done'&&!el('returned').checked){ er.textContent='Отметьте, что устройство передано клиенту'; return; }
+  const patch={note:el('note').value};
+  if(el('client_note')) patch.client_note=el('client_note').value;
+  if(!edit) patch.status=T;
+  if(isAdmin()&&(T==='new'||T==='quote'||T==='work'||T==='ready')) patch.master_id=v.master;
+  if(T==='new'||T==='quote'||T==='work') patch.eta=v.eta?new Date(v.eta+'T18:00').getTime():null;
+  if(el('received')) patch.received=true;
+  if(price!==undefined) patch.price=price;
+  if(cost!==undefined) patch.cost=cost;
+  if(patch.status==='done') patch.returned=true;
+  const b=$('#shg'); b.disabled=true;
+  const r=await post('/api/staff/order',{id:o.id,...patch});
+  b.disabled=false;
+  if(!r.ok){ er.textContent=r.error||'Не получилось сохранить'; return; }
+  upd(o,r); closeSheet(); renderStaff();
+});
+
+/* ---------- профиль ---------- */
+function renderProfile(){
+  $('#v-profile').innerHTML=`<div class="intro"><h1 class="hero">Профиль</h1><p class="lead">Контакты и пароль.</p></div>
+  <div class="grid2">
+    <form class="card glass pf" id="pf" novalidate>
+      <div class="who"><span class="ava">${esc(initials(me.name||me.login||me.email))}</span><div><b>${esc(me.name||'Без имени')}</b><span class="badge ${me.role==='client'?'':'ready'}">${ROLE[me.role]}</span></div></div>
+      <label>Имя<input id="pn" maxlength="60" value="${esc(me.name)}" autocomplete="name"></label>
+      <label>Телефон<input id="pp" type="tel" maxlength="20" value="${esc(me.phone)}" autocomplete="tel" placeholder="+7 900 000 00 00"></label>
+      <label>Логин${me.role==='client'?', необязательно':''}<input id="pl" maxlength="30" value="${esc(me.login)}" autocomplete="username" autocapitalize="none"></label>
+      <label>Почта<input id="pm" type="email" maxlength="120" value="${esc(me.email)}" autocomplete="email"></label>
+      <label>Текущий пароль<input id="pc" type="password" maxlength="100" autocomplete="current-password" placeholder="Для смены логина или почты"></label>
+      <p class="err" id="pe" role="alert"></p><p class="ok" id="po" role="status"></p>
+      <button class="sm pri" type="submit">Сохранить</button>
+    </form>
+    <form class="card glass pf" id="pwf" novalidate>
+      <h2>Пароль</h2>
+      ${demo?'<p class="note">Это тестовый профиль. После смены пароль вернётся к 1234 при следующем запуске демо.</p>':''}
+      <label>Текущий пароль<input id="p0" type="password" autocomplete="current-password" maxlength="100"></label>
+      <label>Новый пароль, от 8 символов<input id="p1" type="password" autocomplete="new-password" maxlength="100"></label>
+      <label>Повторите новый<input id="p2" type="password" autocomplete="new-password" maxlength="100"></label>
+      <p class="err" id="we" role="alert"></p><p class="ok" id="wo" role="status"></p>
+      <button class="sm pri" type="submit">Сменить пароль</button>
+    </form>
+  </div>`;
+}
+
+/* ---------- загрузка и вход ---------- */
+function show(){
+  renderTop();
+  if(tab==='orders'){ isStaff()?renderStaff():renderClient(); }
+  else if(tab==='team') renderTeam();
+  else renderProfile();
+}
+/* silent: фоновое обновление, ничего не перерисовываем, если данные те же (иначе раскрытые блоки схлопываются) */
+async function load(silent=false){
+  const r=await fetch('/api/me').then(r=>r.json()).catch(()=>({ok:false}));
+  let s=null;
+  if(r.ok&&r.user.role!=='client') s=await fetch('/api/staff/orders').then(r=>r.json()).catch(()=>null);
+  const now=JSON.stringify([r.ok,r.user,r.orders,s&&s.ok&&s.orders,Math.floor(Date.now()/HOUR)]);
+  if(silent&&now===sig) return;
+  sig=now;
+  $('#sk').hidden=true;
+  $('#login').hidden=!!r.ok; $('#app').hidden=!r.ok;
+  document.getElementById('main').classList.toggle('wide',!!r.ok);
+  if(!r.ok){
+    me=null; staff=null; for(const k of ['orders','team','profile']) $('#v-'+k).innerHTML=''; renderTop(); $('#lg').focus();
+    const d=await fetch('/api/demo').then(r=>r.json()).catch(()=>({ok:false}));
+    if(d.ok){ $('#demo').hidden=false; $('#demol').innerHTML=d.accounts.map(a=>`<li><button class="glass" type="button" data-demo="${esc(a.login)}"><span class="ic" data-i="${a.role}"></span><span><b>${esc(a.title)}</b><span class="t">${esc(a.hint)}</span></span><span class="go" data-i="arrow"></span></button></li>`).join(''); paint($('#demol')); }
+    return;
+  }
+  me=r.user; me.orders=r.orders||[]; demo=!!r.demo; if(!TABS[me.role].some(t=>t[0]===tab)) tab='orders';
+  if(isStaff()&&s&&s.ok) staff=s;
+  show();
+}
+async function signIn(login,password){
+  $('#le').textContent=''; $('#fo').textContent=''; $('#go').disabled=true;
+  const r=await post('/api/login',{login,password});
+  $('#go').disabled=false;
+  if(r.ok){ $('#pw').value=''; tab='orders'; filter=null; load(); } else $('#le').textContent=r.error||'Не получилось войти';
+}
+$('#lf').addEventListener('submit',e=>{
+  e.preventDefault();
+  if(!$('#lg').value.trim()||!$('#pw').value){ $('#le').textContent='Введите логин и пароль'; return; }
+  signIn($('#lg').value,$('#pw').value);
+});
+$('#demol').addEventListener('click',e=>{ const b=e.target.closest('[data-demo]'); if(b) signIn(b.dataset.demo,'1234'); });
+$('#eye').innerHTML=ICON.eye;
+$('#eye').addEventListener('click',()=>{ const h=$('#pw').type==='password'; $('#pw').type=h?'text':'password'; $('#eye').innerHTML=h?ICON.eyeoff:ICON.eye; $('#eye').setAttribute('aria-label',h?'Скрыть пароль':'Показать пароль'); });
+$('#fg').addEventListener('click',async()=>{
+  $('#le').textContent=''; $('#fo').textContent='';
+  const em=$('#lg').value.trim();
+  if(!em.includes('@')){ $('#le').textContent='Введите почту: мы пришлём на неё ссылку'; $('#lg').focus(); return; }
+  const r=await post('/api/forgot',{email:em});
+  if(r.ok) $('#fo').textContent='Если такая почта есть у нас, письмо со ссылкой уже в пути. Проверьте и «Спам».'; else $('#le').textContent=r.error;
+});
+$('#out').addEventListener('click',async()=>{ await post('/api/logout'); tab='orders'; filter=null; closedOpen=false; load(); });
+$('#nav').addEventListener('click',e=>{ const b=e.target.closest('[data-tab]'); if(!b) return; tab=b.dataset.tab; show(); window.scrollTo({top:0}); });
+/* раскрытый блок «Завершённые» помним сами: его перерисовка не должна его закрывать */
+document.addEventListener('toggle',e=>{ if(e.target.matches&&e.target.matches('.closed')) closedOpen=e.target.open; },true);
+
+/* действия мастера и администратора */
+const upd=(o,r)=>Object.assign(o,{status:r.status,statusText:r.statusText,note:r.note,client_note:r.client_note,eta:r.eta,price:r.price,cost:r.cost,master_id:r.master_id,master:r.master,updated_at:r.updated_at});
+async function save(id,patch){
+  const o=staff.orders.find(x=>x.id==id), er=$('#er'); if(er) er.textContent='';
+  const r=await post('/api/staff/order',{id:o.id,...patch});
+  if(r.ok) upd(o,r); else if(er) er.textContent=r.error||'Не получилось сохранить';
+  renderStaff();
+}
+$('#v-orders').addEventListener('click',e=>{
+  const f=e.target.closest('[data-filter]'); if(f){ filter=f.dataset.filter; renderStaff(); return; }
+  const b=e.target.closest('[data-act]'); if(!b) return;
+  const id=b.closest('article').dataset.id;
+  if(b.dataset.act==='adv') openSheet(id,b.dataset.v,false);
+  else if(b.dataset.act==='edit') openSheet(id,null,true);
+  else if(b.dataset.act==='back'){ b.disabled=true; save(id,{status:b.dataset.v}); }
+});
+
+/* профиль */
+$('#v-profile').addEventListener('submit',async e=>{
+  e.preventDefault();
+  if(e.target.id==='pf'){
+    $('#pe').textContent='';
+    const r=await post('/api/profile',{name:$('#pn').value,phone:$('#pp').value,login:$('#pl').value,email:$('#pm').value,current:$('#pc').value});
+    if(r.ok){ Object.assign(me,r.user); renderTop(); renderProfile(); $('#po').textContent=r.mailed?'Сохранено. На новую почту ушло письмо: перейдите по ссылке, чтобы подтвердить её.':'Сохранено'; } else $('#pe').textContent=r.error||'Не получилось сохранить';
+  } else {
+    $('#we').textContent=''; $('#wo').textContent='';
+    if($('#p1').value!==$('#p2').value){ $('#we').textContent='Новый пароль и повтор не совпадают'; return; }
+    const r=await post('/api/password',{current:$('#p0').value,password:$('#p1').value});
+    if(r.ok){ e.target.reset(); $('#wo').textContent='Пароль изменён. На других устройствах войти придётся заново.'; } else $('#we').textContent=r.error||'Не получилось сменить';
+  }
+});
+
+paint();
+/* раз в 30 секунд подтягиваем свежее, но не мешаем: окно, список, ввод и профиль не трогаем */
+setInterval(()=>{ if(!me||document.hidden||tab==='profile'||shade||popFor||document.activeElement.matches?.('input,textarea')) return; load(true); },30000);
+load();
+</script>
+</body>
+</html>
