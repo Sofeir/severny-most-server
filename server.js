@@ -202,7 +202,7 @@ const fail = (res, code, error) => send(res, code, { ok: false, error });
 const api = {
   /* новая заявка с сайта */
   async 'POST /api/orders'(req, res, ip) {
-    if (limited('ord:' + ip, 10, HOUR)) return fail(res, 429, 'Слишком много заявок. Позвоните нам: +7 343 222 27 17');
+    if (limited('ord:' + ip, 10, HOUR)) return fail(res, 429, 'Слишком много заявок. Позвоните нам: +7 902 267 11 20');
     const b = await body(req);
     const phone = normPhone(b.phone), email = clip(b.email, 120).toLowerCase();
     if (!phone) return fail(res, 400, 'Проверьте номер телефона');
@@ -223,7 +223,7 @@ const api = {
 
   /* исправить почту сразу после заявки (опечатка), пока профиль не подтверждён */
   async 'POST /api/fix-email'(req, res, ip) {
-    if (limited('fix:' + ip, 10, HOUR)) return fail(res, 429, 'Слишком много попыток. Позвоните нам: +7 343 222 27 17');
+    if (limited('fix:' + ip, 10, HOUR)) return fail(res, 429, 'Слишком много попыток. Позвоните нам: +7 902 267 11 20');
     const b = await body(req), email = clip(b.email, 120).toLowerCase();
     if (!EMAIL_RE.test(email)) return fail(res, 400, 'Проверьте почту: нужен адрес вида name@mail.ru');
     const o = db.prepare('SELECT o.*, u.confirmed_at, u.name, u.phone FROM orders o JOIN users u ON u.id=o.user_id WHERE o.id=?').get(+b.id || 0);

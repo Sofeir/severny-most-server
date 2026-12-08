@@ -258,7 +258,7 @@ function clientOrder(o){
     ${o.problem?`<p class="hint">${esc(o.problem)}</p>`:''}
     ${timeline(o)}
     <div class="meta">${o.master?`<span>Мастер: <b>${esc(o.master)}</b></span>`:'<span>Мастера назначим сегодня</span>'}${eta}${price}</div>
-    ${o.status==='quote'?`<div class="say"><span class="cap">Что дальше</span><p>Мастер оценил ремонт и позвонит вам, чтобы согласовать цену. Устройство несите после звонка. Не дождались? Позвоните <a href="tel:+73432222717"><b>+7 343 222 27 17</b></a>.</p></div>`:''}
+    ${o.status==='quote'?`<div class="say"><span class="cap">Что дальше</span><p>Мастер оценил ремонт и позвонит вам, чтобы согласовать цену. Устройство несите после звонка. Не дождались? Позвоните <a href="tel:+79022671120"><b>+7 902 267 11 20</b></a>.</p></div>`:''}
     ${o.client_note?`<div class="say"><span class="cap">Комментарий мастера</span><p>${esc(o.client_note)}</p></div>`:''}
   </article>`;
 }
@@ -268,7 +268,7 @@ function renderClient(){
   $('#v-orders').innerHTML=`
     <div class="intro"><h1 class="hero">${greet()}${first?`, ${esc(first)}`:''}</h1><p class="lead">${op.length?'Вот как идёт ремонт ваших устройств.':'Здесь будут ваши заявки и этапы ремонта.'}</p></div>
     <div class="tiles"><div class="tile glass ready"><b>${ready.length}</b><span>готово к выдаче</span></div><div class="tile glass"><b>${work.length}</b><span>в ремонте</span></div><div class="tile glass"><b>${list.length}</b><span>всего заявок</span></div></div>
-    ${ready.map(o=>`<div class="ready-note"><span class="arr" style="width:1.5rem;height:1.5rem;display:block" data-i="done"></span><p><b>${esc(o.device)}</b> готов${o.price!=null?`, к оплате ${rub(o.price)}`:''}. Можно забирать: приезжайте в сервис или позвоните <a href="tel:+73432222717"><b>+7 343 222 27 17</b></a>.</p></div>`).join('')}
+    ${ready.map(o=>`<div class="ready-note"><span class="arr" style="width:1.5rem;height:1.5rem;display:block" data-i="done"></span><p><b>${esc(o.device)}</b> готов${o.price!=null?`, к оплате ${rub(o.price)}`:''}. Можно забирать: приезжайте в сервис или позвоните <a href="tel:+79022671120"><b>+7 902 267 11 20</b></a>.</p></div>`).join('')}
     <div class="list">${op.map(clientOrder).join('')||`<div class="empty glass"><h2>Заявок в ремонте нет</h2><p>Принесёте или привезёте устройство, и ход ремонта появится здесь.</p><a class="cta inline" href="/#zayavka"><span>Оставить заявку</span><span class="arr" data-i="arrow"></span></a></div>`}</div>
     ${cl.length?`<details class="closed" style="margin-top:1rem" ${closedOpen?'open':''}><summary><span>Завершённые заявки (${cl.length})</span><span data-i="chev"></span></summary><div class="list">${cl.map(clientOrder).join('')}</div></details>`:''}`;
   paint($('#v-orders'));
