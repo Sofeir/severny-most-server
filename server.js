@@ -260,7 +260,8 @@ const api = {
   async 'POST /api/login'(req, res, ip) {
     /* поле login принимает и почту, и короткий логин (у сотрудников и тестовых профилей) */
     const b = await body(req), email = clip(b.login ?? b.email, 120).toLowerCase();
-    if (limited('lg:' + email + '|' + ip, 10, 15 * MIN) || limited('lgip:' + ip, 30, 15 * MIN)) return fail(res, 429, 'Слишком много попыток входа. Подождите 15 минут или восстановите пароль.');
+    /* лимит на почту+IP, на IP и общий на аккаунт (выше, чтобы чужой не мог легко запереть вход владельцу) */
+    if (limited('lg:' + email + '|' + ip, 10, 15 * MIN) || limited('lgip:' + ip, 30, 15 * MIN) || limited('lga:' + email, 50, 15 * MIN)) return fail(res, 429, 'Слишком много попыток входа. Подождите 15 минут или восстановите пароль.');
     const u = db.prepare('SELECT * FROM users WHERE email=? OR login=?').get(email, email);
     const ok = checkPw(String(b.password || ''), u && u.pass);
     if (!u || !ok) return fail(res, 401, 'Неверный логин или пароль');
