@@ -243,8 +243,9 @@ function renderTop(){
 /* ---------- клиент ---------- */
 const STEPS=[['new','Принята'],['quote','Оценена'],['work','В ремонте'],['ready','Готово'],['done','Выдано']];
 function timeline(o){
-  const at=Object.fromEntries(o.steps.map(s=>[s.status,s.at]));
-  const cancelled=o.status==='cancel';
+  const cancelled=o.status==='cancel', cur=STEPS.findIndex(s=>s[0]===o.status);
+  /* после «Назад» этапы дальше текущего не считаем пройденными */
+  const at=Object.fromEntries(o.steps.filter(s=>cancelled||STEPS.findIndex(x=>x[0]===s.status)<=cur).map(s=>[s.status,s.at]));
   const items=STEPS.filter(([k])=>!(cancelled&&k!=='new'&&!at[k])&&!(k==='quote'&&!at.quote&&o.status!=='new'&&o.status!=='quote'));
   if(cancelled) items.push(['cancel','Отменена']);
   const nonCancel=items.length;
