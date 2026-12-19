@@ -204,7 +204,7 @@ const isoDay=t=>{const d=new Date(t),p=n=>String(n).padStart(2,'0');return `${d.
 const isoLabel=s=>dShort(new Date(s+'T12:00'));
 const rub=n=>n==null?'не указана':Number(n).toLocaleString('ru-RU')+' ₽';
 const dur=ms=>{const h=Math.floor(ms/HOUR);return h<1?'меньше часа':h<48?`${h} ч`:`${Math.floor(h/24)} дн.`};
-const ROLE={client:'Клиент',master:'Мастер',admin:'Администратор'};
+const ROLE={client:'Клиент',master:'Мастер',reception:'Приёмщик',admin:'Администратор'};
 const I=(p)=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
 const ICON={
   arrow:I('<path d="M5 12h14M13 6l6 6-6 6"/>'),
@@ -215,6 +215,7 @@ const ICON={
   x:I('<path d="M6 6l12 12M18 6L6 18"/>'),
   client:I('<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.5-6 8-6s8 2 8 6"/>'),
   master:I('<path d="M14.5 6.5a4 4 0 0 0 5 5l-9.5 9.5a2.1 2.1 0 0 1-3-3z"/><path d="M14.5 6.5l3-3 3 3-3 3"/>'),
+  reception:I('<rect x="4" y="4" width="16" height="17" rx="2"/><path d="M9 4V3h6v1M8 11h8M8 15h5"/>'),
   admin:I('<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>'),
   eye:I('<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'),
   eyeoff:I('<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M4 4l16 16"/>'),
@@ -224,14 +225,14 @@ const ICON={
 const paint=(root=document)=>root.querySelectorAll('[data-i]').forEach(e=>{e.innerHTML=ICON[e.dataset.i]});
 
 let me=null, staff=null, tab='orders', filter=null, demo=false, closedOpen=false, sig='';
-const isStaff=()=>me.role!=='client', isAdmin=()=>me.role==='admin';
+const isStaff=()=>me.role!=='client', isAdmin=()=>me.role==='admin', isRec=()=>me.role==='reception', canAssign=()=>isAdmin()||isRec();
 const initials=n=>(n||'?').split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase();
 const greet=()=>{const h=new Date().getHours();return h<5?'Доброй ночи':h<12?'Доброе утро':h<18?'Добрый день':'Добрый вечер'};
 const open=o=>o.status!=='done'&&o.status!=='cancel';
 const badge=o=>`<span class="badge ${o.status}">${esc(o.statusText)}</span>`;
 
 /* ---------- шапка ---------- */
-const TABS={client:[['orders','Мои заявки'],['profile','Профиль']],master:[['orders','Очередь'],['profile','Профиль']],admin:[['orders','Заявки'],['team','Команда'],['profile','Профиль']]};
+const TABS={client:[['orders','Мои заявки'],['profile','Профиль']],master:[['orders','Очередь'],['profile','Профиль']],reception:[['orders','Заявки'],['profile','Профиль']],admin:[['orders','Заявки'],['team','Команда'],['profile','Профиль']]};
 function renderTop(){
   $('#nav').hidden=!me; $('#ava').hidden=!me; $('#out').hidden=!me;
   if(!me) return;
@@ -296,6 +297,8 @@ const isLate=o=>urgency(o).k==='late', isSoon=o=>urgency(o).k==='soon';
 /* ---------- мастер и администратор ---------- */
 const NEXT={new:['quote','Оценить'],quote:['work','Согласен, устройство у нас'],work:['ready','Готово'],ready:['done','Выдать клиенту']};
 const PREV={quote:'new',work:'quote',ready:'work',done:'ready',cancel:'new'};
+/* приёмщик: принимает устройство, выдаёт готовое, возвращает отменённую; оценку и «готово» ставит мастер */
+const RNEXT={new:['work','Принять устройство'],quote:['work','Согласен, устройство у нас'],ready:['done','Выдать клиенту']}, RPREV={cancel:'new'};
 function filters(){
   const O=staff.orders, op=O.filter(open), closed=O.filter(o=>!open(o));
   if(isAdmin()) return [
@@ -304,6 +307,12 @@ function filters(){
     ['free','Без мастера',op.filter(o=>!o.master_id)],
     ['work','В ремонте',op.filter(o=>o.status==='work')],
     ['ready','Готово к выдаче',op.filter(o=>o.status==='ready'),'ready'],
+    ['all','Все открытые',op],['closed','Закрытые',closed]];
+  if(isRec()) return [
+    ['free','Без мастера',op.filter(o=>!o.master_id)],
+    ['late','Просрочено',op.filter(isLate),'alert'],
+    ['ready','Готово к выдаче',op.filter(o=>o.status==='ready'),'ready'],
+    ['work','В ремонте',op.filter(o=>o.status==='work')],
     ['all','Все открытые',op],['closed','Закрытые',closed]];
   return [
     ['mine','Мои в работе',op.filter(mineOf)],
@@ -314,8 +323,8 @@ function filters(){
 }
 const EMPTY={late:'Просроченных заявок нет',soon:'Горящих заявок нет',free:'Свободных заявок нет',mine:'У вас нет заявок в работе',ready:'Готовых к выдаче нет',work:'В ремонте пусто',closed:'Закрытых заявок пока нет',all:'Открытых заявок нет'};
 function staffOrder(o){
-  const can=isAdmin()||!o.master_id||mineOf(o), u=urgency(o);
-  const nx=NEXT[o.status], pv=PREV[o.status];
+  const can=canAssign()||!o.master_id||mineOf(o), u=urgency(o);
+  const nx=(isRec()?RNEXT:NEXT)[o.status], pv=(isRec()?RPREV:PREV)[o.status];
   const profit=o.price!=null&&o.cost!=null?o.price-o.cost:null;
   const money=[`<span>Сумма: <b>${rub(o.price)}</b></span>`,o.cost!=null?`<span>Закупка: <b>${rub(o.cost)}</b></span>`:'',profit!=null?`<span>Прибыль: <b>${rub(profit)}</b></span>`:''].join('');
   return `<article class="o glass ${u.k==='late'?'late':''}" data-id="${o.id}">
@@ -327,7 +336,7 @@ function staffOrder(o){
     ${o.client_note?`<div class="say"><span class="cap">Клиент видит</span><p>${esc(o.client_note)}</p></div>`:''}
     ${o.note?`<div class="say"><span class="cap">Заметка, клиент её не видит</span><p>${esc(o.note)}</p></div>`:''}
     ${can?`<div class="acts">
-      ${nx?`<button class="sm pri" type="button" data-act="adv" data-v="${nx[0]}">${nx[1]}</button>`:`<button class="sm" type="button" data-act="back" data-v="${pv}">${o.status==='done'?'Вернуть в готовые':'Вернуть в новые'}</button>`}
+      ${nx?`<button class="sm pri" type="button" data-act="adv" data-v="${nx[0]}">${nx[1]}</button>`:pv?`<button class="sm" type="button" data-act="back" data-v="${pv}">${o.status==='done'?'Вернуть в готовые':'Вернуть в новые'}</button>`:''}
       <button class="sm" type="button" data-act="edit">Изменить</button>
       ${pv&&nx?`<button class="sm" type="button" data-act="back" data-v="${pv}">Назад</button>`:''}
       ${open(o)?`<button class="sm dng sp" type="button" data-act="adv" data-v="cancel">Отменить</button>`:''}
@@ -347,7 +356,7 @@ function renderStaff(){
   const t=Date.now(), d30=O.filter(o=>o.status==='done'&&t-o.updated_at<30*DAY&&o.price!=null);
   const rev=d30.reduce((s,o)=>s+o.price,0), prof=d30.reduce((s,o)=>s+o.price-(o.cost||0),0);
   $('#v-orders').innerHTML=`
-    <div class="intro"><h1 class="hero">${isAdmin()?'Заявки':'Очередь'}</h1><p class="lead">${isAdmin()?'Все заявки сервиса: что горит, кто ведёт и сколько заработано.':'Сначала то, что горит. Свободные заявки можно взять в работу.'}</p></div>
+    <div class="intro"><h1 class="hero">${canAssign()?'Заявки':'Очередь'}</h1><p class="lead">${isRec()?'Приём и выдача: новые заявки без мастера и готовые к выдаче.':isAdmin()?'Все заявки сервиса: что горит, кто ведёт и сколько заработано.':'Сначала то, что горит. Свободные заявки можно взять в работу.'}</p></div>
     <div class="tiles">${tiles.map(([k,n,l,c])=>`<button class="tile glass ${c||''} ${c==='alert'&&!l.length?'z':''}" type="button" data-filter="${k}" aria-pressed="${k===filter}"><b>${l.length}</b><span>${n}</span></button>`).join('')}</div>
     ${isAdmin()?`<div class="money-row"><div class="tile m glass"><b>${rub(rev)}</b><span>выручка за 30 дней</span></div><div class="tile m glass"><b>${rub(prof)}</b><span>прибыль за 30 дней</span></div><div class="tile m glass"><b>${d30.length?rub(Math.round(rev/d30.length)):'—'}</b><span>средний чек</span></div></div>`:''}
     <div class="chips" role="group" aria-label="Фильтр">${chips.map(([k,n,l])=>`<button class="sm" type="button" data-filter="${k}" aria-pressed="${k===filter}">${n} <em>${l.length}</em></button>`).join('')}</div>
@@ -435,7 +444,7 @@ const pickBtn=(key,label,text,ph,req)=>`<div class="fld"><span class="lab" id="l
 const masterName=id=>{const m=staff.masters.find(x=>x.id===id);return m?(m.name||m.email):''};
 function sheetHTML(){
   const {o,target:T,edit,v}=sh;
-  const showMaster=isAdmin()&&T!=='cancel'&&T!=='done', showEta=T==='new'||T==='quote'||T==='work', showMoney=T==='quote'||T==='work'||T==='ready'||T==='done', Q=T==='quote';
+  const showMaster=canAssign()&&T!=='cancel'&&T!=='done', showEta=T==='new'||T==='quote'||T==='work', showMoney=!isRec()&&(T==='quote'||T==='work'||T==='ready'||T==='done'), Q=T==='quote';
   return `<form class="fs" id="shf" novalidate>
     <div class="shh"><div><h2 id="sht">${edit?`Заявка № ${o.id}`:TITLE[T]}</h2><p class="hint">№ ${o.id} · ${esc(o.device)} · ${esc(o.name||'без имени')}</p></div><button class="x" type="button" data-sh="close" aria-label="Закрыть" data-i="x"></button></div>
     ${showMaster||showEta?`<div class="row2">${showMaster?pickBtn('master','Мастер',masterName(v.master),'Не назначен',T==='work'||Q):''}${showEta?pickBtn('eta','Срок готовности',v.eta?isoLabel(v.eta):'','Выбрать дату',Q):''}</div>`:''}
@@ -454,7 +463,7 @@ function openSheet(id,target,edit){
   const o=staff.orders.find(x=>x.id==id); if(!o) return;
   const T=edit?o.status:target;
   sh={o,target:T,edit:!!edit,v:{
-    master:o.master_id??(isAdmin()?null:me.id),
+    master:o.master_id??(canAssign()?null:me.id),
     eta:o.eta?isoDay(o.eta):(T==='work'||T==='quote'?isoDay(Date.now()+3*DAY):''),
     price:o.price??'',cost:o.cost??'',client_note:o.client_note||'',note:o.note||''}};
   opener=document.activeElement;
@@ -477,7 +486,7 @@ document.addEventListener('click',e=>{
   if(e.target===shade||e.target.closest('[data-sh=close]')){ closeSheet(); return; }
   const p=e.target.closest('[data-pick]'); if(!p||!sh) return;
   const v=sh.v, set=t=>{ const s=p.firstElementChild; s.textContent=t||(p.dataset.pick==='eta'?'Выбрать дату':'Не назначен'); s.classList.toggle('ph',!t); };
-  if(p.dataset.pick==='master') openSelect(p,[['','Не назначен'],...staff.masters.map(m=>[String(m.id),m.name||m.email])],String(v.master??''),val=>{ v.master=val?+val:null; set(masterName(v.master)); p.focus(); });
+  if(p.dataset.pick==='master') openSelect(p,[['','Не назначен'],...staff.masters.filter(m=>m.role!=='reception').map(m=>[String(m.id),m.name||m.email])],String(v.master??''),val=>{ v.master=val?+val:null; set(masterName(v.master)); p.focus(); });
   else openCal(p,v.eta,val=>{ v.eta=val; set(val?isoLabel(val):''); p.focus(); });
 });
 document.addEventListener('keydown',e=>{
@@ -497,7 +506,7 @@ document.addEventListener('submit',async e=>{
   er.textContent='';
   const price=el('price')?digits(el('price').value):undefined, cost=el('cost')?digits(el('cost').value):undefined;
   if(Number.isNaN(price)||Number.isNaN(cost)){ er.textContent='Сумма: только цифры, в рублях'; return; }
-  if(!edit&&(T==='work'||T==='quote')&&isAdmin()&&!v.master){ er.textContent='Выберите мастера'; return; }
+  if(!edit&&(T==='work'||T==='quote')&&canAssign()&&!v.master){ er.textContent='Выберите мастера'; return; }
   if(!edit&&T==='quote'&&!price){ er.textContent='Укажите цену для клиента'; el('price').focus(); return; }
   if(!edit&&T==='quote'&&!v.eta){ er.textContent='Укажите срок готовности'; return; }
   if(el('received')&&!el('received').checked){ er.textContent='Отметьте, что клиент согласен и устройство у нас'; return; }
@@ -506,7 +515,7 @@ document.addEventListener('submit',async e=>{
   const patch={note:el('note').value};
   if(el('client_note')) patch.client_note=el('client_note').value;
   if(!edit) patch.status=T;
-  if(isAdmin()&&(T==='new'||T==='quote'||T==='work'||T==='ready')) patch.master_id=v.master;
+  if(canAssign()&&(T==='new'||T==='quote'||T==='work'||T==='ready')) patch.master_id=v.master;
   if(T==='new'||T==='quote'||T==='work') patch.eta=v.eta?new Date(v.eta+'T18:00').getTime():null;
   if(el('received')) patch.received=true;
   if(price!==undefined) patch.price=price;

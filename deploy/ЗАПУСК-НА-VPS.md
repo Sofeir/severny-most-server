@@ -38,14 +38,16 @@ systemctl enable --now severny-most && systemctl restart caddy
 
 Открыть `https://ВАШ-ДОМЕН`: сайт, форма заявки и `/cabinet` должны работать. Логи: `journalctl -u severny-most -f`.
 
-## 4. Завести админов
+## 4. Завести сотрудников
 
 ```
 sudo -u sm bash /opt/severny-most/server/deploy/run.sh --staff почта-матвея admin Матвей
 sudo -u sm bash /opt/severny-most/server/deploy/run.sh --staff почта-стаса admin Стас
+sudo -u sm bash /opt/severny-most/server/deploy/run.sh --staff почта-семёна admin Семён
+sudo -u sm bash /opt/severny-most/server/deploy/run.sh --staff почта-ивана master Иван
 ```
 
-Каждому придёт письмо со ссылкой на пароль. Мастера так же, с ролью `master` (`--staff почта master Имя`). Отдельной роли приёмщика нет: мастер принимает, оценивает, ремонтирует и выдаёт.
+Каждому придёт письмо со ссылкой на пароль. Роли: `admin` (всё, в том числе приём и выдача), `master` (оценка, ремонт, «готово»), `reception` (приём, выдача, назначение мастера; без цен). Сейчас Стас админ и он же приёмщик: права приёмщика входят в админа, отдельно заводить не нужно. Если Стас передаст приём другому человеку, завести его с ролью `reception`.
 
 ## 5. Копия базы каждую ночь
 

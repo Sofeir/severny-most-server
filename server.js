@@ -24,7 +24,7 @@ PRAGMA journal_mode=WAL;
 PRAGMA foreign_keys=ON;
 CREATE TABLE IF NOT EXISTS users(
   id INTEGER PRIMARY KEY, email TEXT NOT NULL UNIQUE, name TEXT DEFAULT '', phone TEXT DEFAULT '',
-  role TEXT NOT NULL DEFAULT 'client',            -- client | staff | admin
+  role TEXT NOT NULL DEFAULT 'client',            -- client | master (старое staff) | reception | admin
   pass TEXT, confirmed_at INTEGER, created_at INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS orders(
   id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id),
@@ -132,13 +132,14 @@ const clip = (v, n) => String(v ?? '').trim().slice(0, n);
 const STATUS = { new: 'Принята', quote: 'Оценена, ждёт согласия', work: 'В ремонте', ready: 'Готово, можно забирать', done: 'Выдано', cancel: 'Отменена' };
 const publicUser = u => ({ id: u.id, login: u.login || '', email: u.email, name: u.name, phone: u.phone, role: u.role === 'staff' ? 'master' : u.role });
 
-/* Демо-режим: node server.js --demo (или DEMO=1). Заводит три тестовых профиля с паролем 1234 и пример заявок.
+/* Демо-режим: node server.js --demo (или DEMO=1). Заводит четыре тестовых профиля с паролем 1234 и пример заявок.
    Пароль короче 8 символов и известен всем: на боевом сервере (BASE_URL с https) демо не запускается. */
 const DEMO = process.argv.includes('--demo') || process.env.DEMO === '1';
 if (DEMO && SECURE) { console.error('Демо-режим нельзя включать на боевом сервере (BASE_URL с https).'); process.exit(1); }
 const DEMO_ACCOUNTS = [
   { login: 'клиент', role: 'client', title: 'Клиент', hint: 'свои заявки и линия ремонта' },
   { login: 'мастер', role: 'master', title: 'Мастер', hint: 'очередь и работа с заявками' },
+  { login: 'приёмщик', role: 'reception', title: 'Приёмщик', hint: 'приём, выдача и распределение' },
   { login: 'админ', role: 'admin', title: 'Администратор', hint: 'все заявки и распределение' },
 ];
 
@@ -348,26 +349,28 @@ const api = {
       FROM orders o JOIN users c ON c.id=o.user_id LEFT JOIN users m ON m.id=o.master_id
       ORDER BY (o.status IN ('done','cancel')), o.id DESC LIMIT 300`).all()
       .map(o => ({ ...o, confirmed: !!o.confirmed, statusText: STATUS[o.status] }));
-    const masters = db.prepare("SELECT id,name,email,role FROM users WHERE role IN ('master','staff','admin') ORDER BY role='admin', name").all();
+    const masters = db.prepare("SELECT id,name,email,role FROM users WHERE role IN ('master','staff','reception','admin') ORDER BY role='admin', name").all();
     send(res, 200, { ok: true, user: publicUser(u), statuses: STATUS, orders, masters, demo: DEMO });
   },
 
-  /* статус, заметка, мастер, срок. Мастер правит свои и свободные заявки; назначать других может только админ.
+  /* статус, заметка, мастер, срок. Мастер правит свои и свободные заявки; назначать других может админ или приёмщик.
+     Приёмщик принимает и выдаёт устройства, отменяет заявки; оценку, «готово» и суммы ставит мастер или админ.
      Клиенту уходит письмо при смене статуса, если почта подтверждена */
   async 'POST /api/staff/order'(req, res) {
     const u = staffUser(req, res); if (!u) return;
-    const b = await body(req), admin = u.role === 'admin';
+    const b = await body(req), admin = u.role === 'admin', rec = u.role === 'reception';
     const o = db.prepare('SELECT o.*, c.email, c.name, c.confirmed_at FROM orders o JOIN users c ON c.id=o.user_id WHERE o.id=?').get(+b.id || 0);
     if (!o) return fail(res, 404, 'Заявка не найдена');
-    if (!admin && o.master_id && o.master_id !== u.id) return fail(res, 403, 'Заявка закреплена за другим мастером');
+    if (!admin && !rec && o.master_id && o.master_id !== u.id) return fail(res, 403, 'Заявка закреплена за другим мастером');
     if (b.status !== undefined && !STATUS[b.status]) return fail(res, 400, 'Неизвестный статус');
     const status = b.status ?? o.status, note = b.note === undefined ? o.note : clip(b.note, 500);
+    if (rec && status !== o.status && (status === 'quote' || status === 'ready')) return fail(res, 403, 'Оценку и готовность отмечает мастер');
     let master = o.master_id;
     if (b.master_id !== undefined) {
       master = b.master_id ? +b.master_id : null;
       if (master && !db.prepare("SELECT 1 FROM users WHERE id=? AND role IN ('master','staff','admin')").get(master)) return fail(res, 400, 'Нет такого мастера');
-      if (!admin && master && master !== u.id) return fail(res, 403, 'Назначать других может только администратор');
-    } else if (!master && !admin && status !== 'new' && status !== 'cancel') master = u.id;   // взял в работу, значит его заявка
+      if (!admin && !rec && master && master !== u.id) return fail(res, 403, 'Назначать других может администратор или приёмщик');
+    } else if (!master && !admin && !rec && status !== 'new' && status !== 'cancel') master = u.id;   // взял в работу, значит его заявка
     let eta = o.eta;
     if (b.eta !== undefined) { eta = b.eta ? Number(b.eta) : null; if (eta !== null && !(eta > 0 && eta < 4e12)) return fail(res, 400, 'Проверьте дату'); }
     /* суммы в рублях: целое число или пусто */
@@ -379,6 +382,7 @@ const api = {
     };
     const price = money('price', o.price), cost = money('cost', o.cost);
     if (Number.isNaN(price) || Number.isNaN(cost)) return fail(res, 400, 'Сумма: целое число рублей');
+    if (rec && (price !== o.price || cost !== o.cost)) return fail(res, 403, 'Суммы ставит мастер');
     const client_note = b.client_note === undefined ? o.client_note : clip(b.client_note, 500);
     if (status !== o.status) {
       if (status === 'quote' && !price) return fail(res, 400, 'Укажите цену для клиента');
@@ -399,7 +403,7 @@ const api = {
   },
 };
 
-/* пускает мастеров (master, прежний staff) и администраторов; иначе сам отвечает 401/403 и возвращает null */
+/* пускает мастеров (master, прежний staff), приёмщиков и администраторов; иначе сам отвечает 401/403 и возвращает null */
 function staffUser(req, res) {
   const u = sessionUser(req);
   if (!u) { fail(res, 401, 'Нужно войти'); return null; }
@@ -415,12 +419,12 @@ if (bi > 0) {
   db.prepare('VACUUM INTO ?').run(path.resolve(out)); console.log('Копия базы:', path.resolve(out)); process.exit(0);
 }
 
-/* node server.js --staff почта [master|admin] [имя]: завести сотрудника, ему уходит письмо со ссылкой на пароль */
+/* node server.js --staff почта [master|reception|admin] [имя]: завести сотрудника, ему уходит письмо со ссылкой на пароль */
 const ai = process.argv.indexOf('--staff');
 const cli = ai > 0 || bi > 0;
 if (ai > 0) {
   const [email, role = 'master', ...nm] = process.argv.slice(ai + 1);
-  if (!EMAIL_RE.test(email || '') || !['master', 'admin'].includes(role)) { console.error('Использование: node server.js --staff почта [master|admin] [имя]'); process.exit(1); }
+  if (!EMAIL_RE.test(email || '') || !['master', 'reception', 'admin'].includes(role)) { console.error('Использование: node server.js --staff почта [master|reception|admin] [имя]'); process.exit(1); }
   const u = upsertUser(email.toLowerCase(), nm.join(' '), '');
   db.prepare('UPDATE users SET role=?, confirmed_at=COALESCE(confirmed_at,?) WHERE id=?').run(role, now(), u.id);
   Promise.resolve(mailReset(u)).then(() => { console.log(`Готово: ${u.email}, роль ${role}. Письмо со ссылкой для пароля: см. строки выше (при сбое SMTP оно лежит в outbox).`); process.exit(0); });
@@ -439,6 +443,7 @@ function seedDemo() {
   const cl = person('клиент', 'klient@demo.test', 'Ирина Соколова', '+79122223344', 'client', '1234');
   const m1 = person('мастер', 'master@demo.test', 'Дмитрий Орлов', '+79123334455', 'master', '1234');
   person('админ', 'admin@demo.test', 'Алексей Северов', '+79124445566', 'admin', '1234');
+  person('приёмщик', 'priem@demo.test', 'Ольга Белова', '+79126667788', 'reception', '1234');
   if (!cl.fresh) return;
   const m2 = person(null, 'master2@demo.test', 'Руслан Гарипов', '', 'master', null);
   const others = ['Игорь Лебедев', 'Олеся Мартынова', 'Павел Громов', 'Наталья Ким', 'Сергей Дроздов', 'Елена Фомина', 'Артём Беляев']

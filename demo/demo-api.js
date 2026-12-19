@@ -2,7 +2,7 @@
    Повторяет правила server.js: статусы, проверки при смене статуса, права мастера и администратора.
    Письма не отправляются, пароли лежат открытым текстом: это только демо, настоящий вход живёт на сервере. */
 (() => {
-  const KEY = 'sm_demo_v1', HOUR = 36e5, DAY = 24 * HOUR;
+  const KEY = 'sm_demo_v2', HOUR = 36e5, DAY = 24 * HOUR;
   const STATUS = { new: 'Принята', quote: 'Оценена, ждёт согласия', work: 'В ремонте', ready: 'Готово, можно забирать', done: 'Выдано', cancel: 'Отменена' };
   const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
   const normPhone = v => { let d = String(v || '').replace(/\D/g, ''); if (d[0] === '8') d = '7' + d.slice(1); return d.length === 11 && d[0] === '7' ? '+' + d : null; };
@@ -10,6 +10,7 @@
   const DEMO_ACCOUNTS = [
     { login: 'клиент', role: 'client', title: 'Клиент', hint: 'свои заявки и линия ремонта' },
     { login: 'мастер', role: 'master', title: 'Мастер', hint: 'очередь и работа с заявками' },
+    { login: 'приёмщик', role: 'reception', title: 'Приёмщик', hint: 'приём, выдача и распределение' },
     { login: 'админ', role: 'admin', title: 'Администратор', hint: 'все заявки и распределение' },
   ];
 
@@ -20,6 +21,7 @@
     const cl = person('клиент', 'klient@demo.test', 'Ирина Соколова', '+79122223344', 'client', '1234');
     const m1 = person('мастер', 'master@demo.test', 'Дмитрий Орлов', '+79123334455', 'master', '1234');
     person('админ', 'admin@demo.test', 'Алексей Северов', '+79124445566', 'admin', '1234');
+    person('приёмщик', 'priem@demo.test', 'Ольга Белова', '+79126667788', 'reception', '1234');
     const m2 = person(null, 'master2@demo.test', 'Руслан Гарипов', '', 'master', null);
     const others = ['Игорь Лебедев', 'Олеся Мартынова', 'Павел Громов', 'Наталья Ким', 'Сергей Дроздов', 'Елена Фомина', 'Артём Беляев']
       .map((n, i) => person(null, `client${i + 1}@demo.test`, n, `+7912555${String(1000 + i * 111).slice(0, 4)}`, 'client', null));
@@ -119,28 +121,30 @@
         return { id: o.id, device: o.device, problem: o.problem, status: o.status, note: o.note, client_note: o.client_note, eta: o.eta, price: o.price, cost: o.cost, master_id: o.master_id,
           created_at: o.created_at, updated_at: o.updated_at, master: nameOf(o.master_id), name: o.name || c.name, phone: o.phone || c.phone, email: c.email, confirmed: !!c.confirmed, statusText: STATUS[o.status] }; })
         .sort((a, b) => (['done', 'cancel'].includes(a.status) - ['done', 'cancel'].includes(b.status)) || b.id - a.id).slice(0, 300);
-      const masters = S.users.filter(u => ['master', 'admin'].includes(u.role)).map(({ id, name, email, role }) => ({ id, name, email, role }))
+      const masters = S.users.filter(u => ['master', 'reception', 'admin'].includes(u.role)).map(({ id, name, email, role }) => ({ id, name, email, role }))
         .sort((a, b) => (a.role === 'admin') - (b.role === 'admin') || String(a.name).localeCompare(b.name, 'ru'));
       return ok({ user: pub(cur()), statuses: STATUS, orders, masters, demo: true });
     },
     'POST /api/staff/order': b => {
       const bad = staffOnly(); if (bad) return bad;
-      const u = cur(), admin = u.role === 'admin', o = S.orders.find(x => x.id === (+b.id || 0));
+      const u = cur(), admin = u.role === 'admin', rec = u.role === 'reception', o = S.orders.find(x => x.id === (+b.id || 0));
       if (!o) return fail(404, 'Заявка не найдена');
-      if (!admin && o.master_id && o.master_id !== u.id) return fail(403, 'Заявка закреплена за другим мастером');
+      if (!admin && !rec && o.master_id && o.master_id !== u.id) return fail(403, 'Заявка закреплена за другим мастером');
       if (b.status !== undefined && !STATUS[b.status]) return fail(400, 'Неизвестный статус');
       const status = b.status ?? o.status, note = b.note === undefined ? o.note : clip(b.note, 500);
+      if (rec && status !== o.status && (status === 'quote' || status === 'ready')) return fail(403, 'Оценку и готовность отмечает мастер');
       let master = o.master_id;
       if (b.master_id !== undefined) {
         master = b.master_id ? +b.master_id : null;
         if (master && !S.users.some(x => x.id === master && ['master', 'admin'].includes(x.role))) return fail(400, 'Нет такого мастера');
-        if (!admin && master && master !== u.id) return fail(403, 'Назначать других может только администратор');
-      } else if (!master && !admin && status !== 'new' && status !== 'cancel') master = u.id;
+        if (!admin && !rec && master && master !== u.id) return fail(403, 'Назначать других может администратор или приёмщик');
+      } else if (!master && !admin && !rec && status !== 'new' && status !== 'cancel') master = u.id;
       let eta = o.eta;
       if (b.eta !== undefined) { eta = b.eta ? Number(b.eta) : null; if (eta !== null && !(eta > 0 && eta < 4e12)) return fail(400, 'Проверьте дату'); }
       const money = (k, c) => { if (b[k] === undefined) return c; if (b[k] === null || b[k] === '') return null; const n = Number(b[k]); return Number.isInteger(n) && n >= 0 && n <= 1e7 ? n : NaN; };
       const price = money('price', o.price), cost = money('cost', o.cost);
       if (Number.isNaN(price) || Number.isNaN(cost)) return fail(400, 'Сумма: целое число рублей');
+      if (rec && (price !== o.price || cost !== o.cost)) return fail(403, 'Суммы ставит мастер');
       const client_note = b.client_note === undefined ? o.client_note : clip(b.client_note, 500);
       if (status !== o.status) {
         if (status === 'quote' && !price) return fail(400, 'Укажите цену для клиента');
