@@ -39,8 +39,8 @@ button.tile[aria-pressed=true]{box-shadow:0 0 0 2px var(--blue-600),0 1.5rem 3.7
 .tile.ready{background:#E2F5EC;border-color:rgba(20,147,90,.3);box-shadow:0 1.5rem 3.75rem -1.75rem rgba(20,147,90,.45)}
 .tile.ready b,.tile.ready span{color:#0C5E3A}
 .tile.ready::after{content:"";position:absolute;right:1rem;top:1rem;width:.625rem;height:.625rem;border-radius:50%;background:var(--ok);box-shadow:0 0 0 .25rem rgba(20,147,90,.18)}
-.tile.alert:not(.z){background:#FBDADC;border-color:rgba(214,32,42,.45)}
-.tile.alert:not(.z) b,.tile.alert:not(.z) span{color:#A3151D}
+.tile.alert:not(.z){border-color:rgba(214,32,42,.3)}
+.tile.alert:not(.z) b{color:#A3151D}
 .tile.alert:not(.z)::after{content:"";position:absolute;right:1rem;top:1rem;width:.625rem;height:.625rem;border-radius:50%;background:var(--red);box-shadow:0 0 0 .25rem rgba(214,32,42,.18)}
 button.tile.ready[aria-pressed=true]{box-shadow:0 0 0 2px var(--ok)}
 button.tile.alert:not(.z)[aria-pressed=true]{box-shadow:0 0 0 2px var(--red)}
@@ -62,6 +62,10 @@ button.tile.alert:not(.z)[aria-pressed=true]{box-shadow:0 0 0 2px var(--red)}
 .o .who a:hover{text-decoration:underline}
 .o .meta{display:flex;flex-wrap:wrap;gap:.25rem 1rem;font-size:.875rem;line-height:1.25rem;color:var(--ink-3)}
 .o .meta b{color:var(--ink);font-weight:500}
+.o .prob{display:flex;flex-direction:column;gap:.125rem}
+.o .prob p{font-size:1rem;line-height:1.5rem;font-weight:600;color:var(--ink)}
+.o .meta .sub,.o .meta .sub b{font-size:.8125rem;font-weight:400;color:var(--ink-3)}
+.o .cfm{flex:1 1 100%;font-size:.9375rem;line-height:1.375rem;color:var(--ink)}
 .o .acts{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem}
 .o .acts .sp{margin-left:auto}
 .o.ready-now{box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 0 0 2px rgba(20,147,90,.35),0 1.5rem 3.75rem -1.75rem rgba(20,147,90,.35)}
@@ -302,17 +306,16 @@ const RNEXT={new:['work','Принять устройство'],quote:['work','�
 function filters(){
   const O=staff.orders, op=O.filter(open), closed=O.filter(o=>!open(o));
   if(isAdmin()) return [
-    ['late','Просрочено',op.filter(isLate),'alert'],
-    ['soon','Горят',op.filter(isSoon)],
-    ['free','Без мастера',op.filter(o=>!o.master_id)],
+    ['new','Новые',op.filter(o=>o.status==='new')],
     ['work','В ремонте',op.filter(o=>o.status==='work')],
     ['ready','Готово к выдаче',op.filter(o=>o.status==='ready'),'ready'],
+    ['late','Просрочено',op.filter(isLate),'alert'],
     ['all','Все открытые',op],['closed','Закрытые',closed]];
   if(isRec()) return [
-    ['free','Без мастера',op.filter(o=>!o.master_id)],
-    ['late','Просрочено',op.filter(isLate),'alert'],
-    ['ready','Готово к выдаче',op.filter(o=>o.status==='ready'),'ready'],
+    ['new','Новые',op.filter(o=>o.status==='new')],
     ['work','В ремонте',op.filter(o=>o.status==='work')],
+    ['ready','Готово к выдаче',op.filter(o=>o.status==='ready'),'ready'],
+    ['late','Просрочено',op.filter(isLate),'alert'],
     ['all','Все открытые',op],['closed','Закрытые',closed]];
   return [
     ['mine','Мои в работе',op.filter(mineOf)],
@@ -321,16 +324,16 @@ function filters(){
     ['ready','Готово к выдаче',op.filter(o=>o.status==='ready'&&mineOf(o)),'ready'],
     ['all','Все открытые',op],['closed','Закрытые',closed]];
 }
-const EMPTY={late:'Просроченных заявок нет',soon:'Горящих заявок нет',free:'Свободных заявок нет',mine:'У вас нет заявок в работе',ready:'Готовых к выдаче нет',work:'В ремонте пусто',closed:'Закрытых заявок пока нет',all:'Открытых заявок нет'};
+const EMPTY={new:'Новых заявок нет',late:'Просроченных заявок нет',soon:'Горящих заявок нет',free:'Свободных заявок нет',mine:'У вас нет заявок в работе',ready:'Готовых к выдаче нет',work:'В ремонте пусто',closed:'Закрытых заявок пока нет',all:'Открытых заявок нет'};
 function staffOrder(o){
   const can=canAssign()||!o.master_id||mineOf(o), u=urgency(o);
   const nx=(isRec()?RNEXT:NEXT)[o.status], pv=(isRec()?RPREV:PREV)[o.status];
   const profit=o.price!=null&&o.cost!=null?o.price-o.cost:null;
-  const money=[`<span>Сумма: <b>${rub(o.price)}</b></span>`,o.cost!=null?`<span>Закупка: <b>${rub(o.cost)}</b></span>`:'',profit!=null?`<span>Прибыль: <b>${rub(profit)}</b></span>`:''].join('');
+  const money=[`<span>Сумма: <b>${rub(o.price)}</b></span>`,o.cost!=null?`<span class="sub">Закупка: <b>${rub(o.cost)}</b></span>`:'',profit!=null?`<span class="sub">Прибыль: <b>${rub(profit)}</b></span>`:''].join('');
   return `<article class="o glass ${u.k==='late'?'late':''}" data-id="${o.id}">
     <div class="hd"><div><b>№ ${o.id} · ${esc(o.device)}</b><small>Принята ${dTime(o.created_at)}</small></div>${badge(o)}</div>
     ${u.text?`<span class="due ${u.k}">${u.text}</span>`:''}
-    ${o.problem?`<p class="hint">${esc(o.problem)}</p>`:''}
+    ${o.problem?`<div class="prob"><span class="cap">Проблема</span><p>${esc(o.problem)}</p></div>`:''}
     <div class="who">${esc(o.name||'Без имени')} · <a href="tel:${esc(o.phone)}">${esc(o.phone)}</a> · ${esc(o.email)}${o.confirmed||Date.now()-o.created_at<30*60e3?'':'<br><span class="warn">Почта не подтверждена: возможна опечатка, лучше позвонить</span>'}</div>
     <div class="meta"><span>Мастер: <b>${o.master?esc(o.master):'не назначен'}</b></span>${open(o)||o.price!=null?money:''}</div>
     ${o.client_note?`<div class="say"><span class="cap">Клиент видит</span><p>${esc(o.client_note)}</p></div>`:''}
@@ -338,14 +341,14 @@ function staffOrder(o){
     ${can?`<div class="acts">
       ${nx?`<button class="sm pri" type="button" data-act="adv" data-v="${nx[0]}">${nx[1]}</button>`:pv?`<button class="sm" type="button" data-act="back" data-v="${pv}">${o.status==='done'?'Вернуть в готовые':'Вернуть в новые'}</button>`:''}
       <button class="sm" type="button" data-act="edit">Изменить</button>
-      ${pv&&nx?`<button class="sm" type="button" data-act="back" data-v="${pv}">Назад</button>`:''}
+      ${pv&&nx?`<button class="sm" type="button" data-act="back" data-v="${pv}">Вернуть на этап назад</button>`:''}
       ${open(o)?`<button class="sm dng sp" type="button" data-act="adv" data-v="cancel">Отменить</button>`:''}
     </div>`:''}
   </article>`;
 }
 function defaultFilter(F){
   const has=k=>F.find(f=>f[0]===k)[2].length;
-  return ['late','mine','free','ready','all'].find(k=>F.some(f=>f[0]===k)&&has(k))||'all';
+  return ['late','mine','free','new','ready','all'].find(k=>F.some(f=>f[0]===k)&&has(k))||'all';
 }
 function renderStaff(){
   const O=staff.orders, F=filters();
@@ -353,25 +356,20 @@ function renderStaff(){
   const cur=F.find(f=>f[0]===filter);
   const list=filter==='closed'?[...cur[2]].sort((a,b)=>b.updated_at-a.updated_at):[...cur[2]].sort(byUrg);
   const tiles=F.slice(0,-2), chips=F.slice(-2);
-  const t=Date.now(), d30=O.filter(o=>o.status==='done'&&t-o.updated_at<30*DAY&&o.price!=null);
-  const rev=d30.reduce((s,o)=>s+o.price,0), prof=d30.reduce((s,o)=>s+o.price-(o.cost||0),0);
   $('#v-orders').innerHTML=`
-    <div class="intro"><h1 class="hero">${canAssign()?'Заявки':'Очередь'}</h1><p class="lead">${isRec()?'Приём и выдача: новые заявки без мастера и готовые к выдаче.':isAdmin()?'Все заявки сервиса: что горит, кто ведёт и сколько заработано.':'Сначала то, что горит. Свободные заявки можно взять в работу.'}</p></div>
+    <div class="intro"><h1 class="hero">${canAssign()?'Заявки':'Очередь'}</h1><p class="lead">${isRec()?'Приём и выдача: новые заявки и готовые к выдаче.':isAdmin()?'Все заявки сервиса: новые, в ремонте и готовые к выдаче.':'Сначала то, что горит. Свободные заявки можно взять в работу.'}</p></div>
     <div class="tiles">${tiles.map(([k,n,l,c])=>`<button class="tile glass ${c||''} ${c==='alert'&&!l.length?'z':''}" type="button" data-filter="${k}" aria-pressed="${k===filter}"><b>${l.length}</b><span>${n}</span></button>`).join('')}</div>
-    ${isAdmin()?`<div class="money-row"><div class="tile m glass"><b>${rub(rev)}</b><span>выручка за 30 дней</span></div><div class="tile m glass"><b>${rub(prof)}</b><span>прибыль за 30 дней</span></div><div class="tile m glass"><b>${d30.length?rub(Math.round(rev/d30.length)):'—'}</b><span>средний чек</span></div></div>`:''}
     <div class="chips" role="group" aria-label="Фильтр">${chips.map(([k,n,l])=>`<button class="sm" type="button" data-filter="${k}" aria-pressed="${k===filter}">${n} <em>${l.length}</em></button>`).join('')}</div>
     <div class="list">${list.map(staffOrder).join('')||`<div class="empty glass"><h2>${EMPTY[filter]}</h2><p>Когда что-то появится, заявка будет здесь.</p></div>`}</div>
     <p class="err" id="er" role="alert" style="margin-top:.75rem"></p>`;
 }
 function renderTeam(){
   const O=staff.orders, t=Date.now();
-  $('#v-team').innerHTML=`<div class="intro"><h1 class="hero">Команда</h1><p class="lead">Кто сколько ведёт, что просрочено и сколько принесли за 30 дней.</p></div>
+  $('#v-team').innerHTML=`<div class="intro"><h1 class="hero">Команда</h1><p class="lead">Кто сколько ведёт и что просрочено.</p></div>
     <div class="team">${staff.masters.map(m=>{
       const mine=O.filter(o=>o.master_id===m.id), late=mine.filter(o=>open(o)&&isLate(o)).length;
-      const d30=mine.filter(o=>o.status==='done'&&t-o.updated_at<30*DAY&&o.price!=null);
-      const rev=d30.reduce((s,o)=>s+o.price,0), prof=d30.reduce((s,o)=>s+o.price-(o.cost||0),0);
       return `<div class="m glass"><div class="n"><span class="ava">${esc(initials(m.name||m.email))}</span><div><b>${esc(m.name||m.email)}</b><small>${ROLE[m.role==='staff'?'master':m.role]}</small></div></div>
-      <dl><dt>В ремонте</dt><dd>${mine.filter(o=>o.status==='work').length}</dd><dt>Просрочено</dt><dd class="${late?'bad':''}">${late}</dd><dt>Готово, ждут клиента</dt><dd>${mine.filter(o=>o.status==='ready').length}</dd><dt>Выдано за 30 дней</dt><dd>${d30.length}</dd><dt>Выручка</dt><dd>${rub(rev)}</dd><dt>Прибыль</dt><dd>${rub(prof)}</dd></dl></div>`}).join('')}</div>`;
+      <dl><dt>В ремонте</dt><dd>${mine.filter(o=>o.status==='work').length}</dd><dt>Просрочено</dt><dd class="${late?'bad':''}">${late}</dd><dt>Готово, ждут клиента</dt><dd>${mine.filter(o=>o.status==='ready').length}</dd></dl></div>`}).join('')}</div>`;
 }
 
 /* ---------- свои список и календарь ---------- */
@@ -622,7 +620,12 @@ $('#v-orders').addEventListener('click',e=>{
   const id=b.closest('article').dataset.id;
   if(b.dataset.act==='adv') openSheet(id,b.dataset.v,false);
   else if(b.dataset.act==='edit') openSheet(id,null,true);
-  else if(b.dataset.act==='back'){ b.disabled=true; save(id,{status:b.dataset.v}); }
+  else if(b.dataset.act==='back'){
+    /* возврат на этап назад только после подтверждения */
+    const acts=b.closest('.acts'), st={new:'Новая',quote:'Оценка',work:'В ремонте',ready:'Готово',done:'Выдана'}[b.dataset.v]||'предыдущий';
+    acts.innerHTML=`<span class="cfm">Вернуть заявку на этап «${st}»? Клиент увидит новый статус.</span><button class="sm pri" type="button" data-act="backyes" data-v="${b.dataset.v}">Да, вернуть</button><button class="sm" type="button" data-act="backno">Нет</button>`; }
+  else if(b.dataset.act==='backyes'){ b.disabled=true; save(id,{status:b.dataset.v}); }
+  else if(b.dataset.act==='backno') renderStaff();
 });
 
 /* профиль */
@@ -642,7 +645,7 @@ $('#v-profile').addEventListener('submit',async e=>{
 
 paint();
 /* раз в 30 секунд подтягиваем свежее, но не мешаем: окно, список, ввод и профиль не трогаем */
-setInterval(()=>{ if(!me||document.hidden||tab==='profile'||shade||popFor||document.activeElement.matches?.('input,textarea')) return; load(true); },30000);
+setInterval(()=>{ if(!me||document.hidden||tab==='profile'||shade||popFor||document.querySelector('.cfm')||document.activeElement.matches?.('input,textarea')) return; load(true); },30000);
 load();
 </script>
 </body>
