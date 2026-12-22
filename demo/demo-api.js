@@ -125,6 +125,12 @@
         .sort((a, b) => (a.role === 'admin') - (b.role === 'admin') || String(a.name).localeCompare(b.name, 'ru'));
       return ok({ user: pub(cur()), statuses: STATUS, orders, masters, demo: true });
     },
+    'GET /api/staff/report': () => {
+      const bad = staffOnly(); if (bad) return bad;
+      if (cur().role !== 'admin') return fail(403, 'Отчёты видит только администратор');
+      return ok({ rows: S.orders.filter(o => o.status === 'done').map(o => ({ id: o.id, price: o.price, cost: o.cost, master: nameOf(o.master_id),
+        at: steps(o.id).filter(s => s.status === 'done').pop()?.at ?? o.updated_at })) });
+    },
     'POST /api/staff/order': b => {
       const bad = staffOnly(); if (bad) return bad;
       const u = cur(), admin = u.role === 'admin', rec = u.role === 'reception', o = S.orders.find(x => x.id === (+b.id || 0));

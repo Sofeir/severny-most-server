@@ -144,6 +144,7 @@ button.tile.alert:not(.z)[aria-pressed=true]{box-shadow:0 0 0 2px var(--red)}
   .tile{padding:.75rem 1rem;border-radius:1.25rem}
   .tile b{font-size:1.875rem;line-height:2.25rem}
   .tile.m b{font-size:1.25rem;line-height:1.75rem}
+  .money-row{grid-template-columns:1fr 1fr;gap:.5rem}
   .o{padding:1rem}
   .tl li{font-size:.75rem;line-height:1rem;padding-right:.25rem}
   .tl b{letter-spacing:-.01em}
@@ -190,6 +191,7 @@ button.tile.alert:not(.z)[aria-pressed=true]{box-shadow:0 0 0 2px var(--red)}
 
     <section id="app" hidden>
       <div class="view" id="v-orders"></div>
+      <div class="view" id="v-report" hidden></div>
       <div class="view" id="v-team" hidden></div>
       <div class="view" id="v-profile" hidden></div>
     </section>
@@ -236,13 +238,13 @@ const open=o=>o.status!=='done'&&o.status!=='cancel';
 const badge=o=>`<span class="badge ${o.status}">${esc(o.statusText)}</span>`;
 
 /* ---------- шапка ---------- */
-const TABS={client:[['orders','Мои заявки'],['profile','Профиль']],master:[['orders','Очередь'],['profile','Профиль']],reception:[['orders','Заявки'],['profile','Профиль']],admin:[['orders','Заявки'],['team','Команда'],['profile','Профиль']]};
+const TABS={client:[['orders','Мои заявки'],['profile','Профиль']],master:[['orders','Очередь'],['profile','Профиль']],reception:[['orders','Заявки'],['profile','Профиль']],admin:[['orders','Заявки'],['report','Отчёты'],['team','Команда'],['profile','Профиль']]};
 function renderTop(){
   $('#nav').hidden=!me; $('#ava').hidden=!me; $('#out').hidden=!me;
   if(!me) return;
   $('#ava').textContent=initials(me.name||me.login||me.email);
   $('#nav').innerHTML=TABS[me.role].map(([k,t])=>`<button type="button" data-tab="${k}" ${tab===k?'aria-current="page"':''}>${t}</button>`).join('');
-  for(const k of ['orders','team','profile']) $('#v-'+k).hidden=k!==tab;
+  for(const k of ['orders','report','team','profile']) $('#v-'+k).hidden=k!==tab;
 }
 
 /* ---------- клиент ---------- */
@@ -371,6 +373,40 @@ function renderTeam(){
       return `<div class="m glass"><div class="n"><span class="ava">${esc(initials(m.name||m.email))}</span><div><b>${esc(m.name||m.email)}</b><small>${ROLE[m.role==='staff'?'master':m.role]}</small></div></div>
       <dl><dt>В ремонте</dt><dd>${mine.filter(o=>o.status==='work').length}</dd><dt>Просрочено</dt><dd class="${late?'bad':''}">${late}</dd><dt>Готово, ждут клиента</dt><dd>${mine.filter(o=>o.status==='ready').length}</dd></dl></div>`}).join('')}</div>`;
 }
+
+/* ---------- отчёты, только администратор ---------- */
+/* границы периода [с, до); месяцы календарные */
+function reportRange(k,now=Date.now()){
+  const d=new Date(now), m=n=>new Date(d.getFullYear(),d.getMonth()+n,1).getTime();
+  return k==='week'?[now-7*DAY,Infinity]:k==='month'?[m(0),Infinity]:k==='prev'?[m(-1),m(0)]:[0,Infinity];
+}
+/* прибыль = сумма клиента минус закупка; пустые суммы считаем нулём и отдельно говорим, сколько их */
+function reportSum(rows){
+  const s=k=>rows.reduce((a,r)=>a+(r[k]||0),0), rev=s('price'), priced=rows.filter(r=>r.price!=null).length;
+  return {n:rows.length,rev,profit:rev-s('cost'),avg:priced?Math.round(rev/priced):0,noPrice:rows.length-priced,noCost:rows.filter(r=>r.cost==null).length};
+}
+let period='month', reportRows=null;
+async function renderReport(){
+  const v=$('#v-report');
+  if(!reportRows) v.innerHTML='<div class="sk"></div>';
+  const r=await fetch('/api/staff/report').then(r=>r.json()).catch(()=>({ok:false}));
+  if(!me||tab!=='report') return;
+  if(!r.ok){ v.innerHTML=`<p class="err" role="alert">${esc(r.error||'Не получилось загрузить отчёт')}</p>`; return; }
+  reportRows=r.rows; drawReport();
+}
+function drawReport(){
+  const [from,to]=reportRange(period), rows=reportRows.filter(r=>r.at>=from&&r.at<to), t=reportSum(rows), now=new Date(), prev=new Date(now.getFullYear(),now.getMonth()-1,1);
+  const P=[['month',MONTHS_N[now.getMonth()]],['prev',MONTHS_N[prev.getMonth()]],['week','7 дней'],['all','Всё время']];
+  const by=Object.entries(rows.reduce((a,r)=>((a[r.master||'Без мастера']??=[]).push(r),a),{})).map(([n,l])=>[n,reportSum(l)]).sort((a,b)=>b[1].rev-a[1].rev);
+  const gaps=[t.noPrice?`без суммы: ${t.noPrice}`:'',t.noCost?`без закупки: ${t.noCost}`:''].filter(Boolean).join(', ');
+  $('#v-report').innerHTML=`<div class="intro"><h1 class="hero">Отчёты</h1><p class="lead">Выданные заявки по дню выдачи. Прибыль: выручка минус закупка.</p></div>
+    <div class="chips" role="group" aria-label="Период">${P.map(([k,n])=>`<button class="sm" type="button" data-period="${k}" aria-pressed="${k===period}">${n}</button>`).join('')}</div>
+    <div class="money-row">${[[rub(t.rev),'Выручка'],[rub(t.profit),'Прибыль'],[rub(t.avg),'Средний чек'],[t.n,'Выдано заявок']].map(([b,n])=>`<div class="tile glass m"><b>${b}</b><span>${n}</span></div>`).join('')}</div>
+    ${gaps?`<p class="hint" style="margin-bottom:1rem">Не все суммы заполнены (${gaps}), поэтому цифры неточные.</p>`:''}
+    ${by.length?`<div class="team">${by.map(([n,s])=>`<div class="m glass"><div class="n"><span class="ava">${esc(initials(n))}</span><b>${esc(n)}</b></div>
+      <dl><dt>Выдано</dt><dd>${s.n}</dd><dt>Выручка</dt><dd>${rub(s.rev)}</dd><dt>Прибыль</dt><dd>${rub(s.profit)}</dd></dl></div>`).join('')}</div>`:'<div class="empty glass"><h2>За этот период выдач нет</h2><p>Выберите другой период.</p></div>'}`;
+}
+$('#v-report').addEventListener('click',e=>{ const b=e.target.closest('[data-period]'); if(b){ period=b.dataset.period; drawReport(); } });
 
 /* ---------- свои список и календарь ---------- */
 const pop=document.createElement('div'); pop.className='pop'; document.body.append(pop);
@@ -556,6 +592,7 @@ function renderProfile(){
 function show(){
   renderTop();
   if(tab==='orders'){ isStaff()?renderStaff():renderClient(); }
+  else if(tab==='report') renderReport();
   else if(tab==='team') renderTeam();
   else renderProfile();
 }
@@ -571,7 +608,7 @@ async function load(silent=false){
   $('#login').hidden=!!r.ok; $('#app').hidden=!r.ok;
   document.getElementById('main').classList.toggle('wide',!!r.ok);
   if(!r.ok){
-    me=null; staff=null; for(const k of ['orders','team','profile']) $('#v-'+k).innerHTML=''; renderTop(); $('#lg').focus();
+    me=null; staff=null; for(const k of ['orders','report','team','profile']) $('#v-'+k).innerHTML=''; renderTop(); $('#lg').focus();
     const d=await fetch('/api/demo').then(r=>r.json()).catch(()=>({ok:false}));
     if(d.ok){ $('#demo').hidden=false; $('#demol').innerHTML=d.accounts.map(a=>`<li><button class="glass" type="button" data-demo="${esc(a.login)}"><span class="ic" data-i="${a.role}"></span><span><b>${esc(a.title)}</b><span class="t">${esc(a.hint)}</span></span><span class="go" data-i="arrow"></span></button></li>`).join(''); paint($('#demol')); }
     return;
@@ -601,7 +638,7 @@ $('#fg').addEventListener('click',async()=>{
   const r=await post('/api/forgot',{email:em});
   if(r.ok) $('#fo').textContent='Если такая почта есть у нас, письмо со ссылкой уже в пути. Проверьте и «Спам».'; else $('#le').textContent=r.error;
 });
-$('#out').addEventListener('click',async()=>{ await post('/api/logout'); tab='orders'; filter=null; closedOpen=false; load(); });
+$('#out').addEventListener('click',async()=>{ await post('/api/logout'); reportRows=null; tab='orders'; filter=null; closedOpen=false; load(); });
 $('#nav').addEventListener('click',e=>{ const b=e.target.closest('[data-tab]'); if(!b) return; tab=b.dataset.tab; show(); window.scrollTo({top:0}); });
 /* раскрытый блок «Завершённые» помним сами: его перерисовка не должна его закрывать */
 document.addEventListener('toggle',e=>{ if(e.target.matches&&e.target.matches('.closed')) closedOpen=e.target.open; },true);

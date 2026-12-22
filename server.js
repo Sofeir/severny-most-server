@@ -353,6 +353,16 @@ const api = {
     send(res, 200, { ok: true, user: publicUser(u), statuses: STATUS, orders, masters, demo: DEMO });
   },
 
+  /* отчёты: только администратор. Все выданные заявки с датой последней выдачи; суммы за период считает страница */
+  async 'GET /api/staff/report'(req, res) {
+    const u = staffUser(req, res); if (!u) return;
+    if (u.role !== 'admin') return fail(res, 403, 'Отчёты видит только администратор');
+    const rows = db.prepare(`SELECT o.id, o.price, o.cost, COALESCE(NULLIF(m.name,''),m.email) AS master,
+        COALESCE((SELECT MAX(e.at) FROM events e WHERE e.order_id=o.id AND e.status='done'), o.updated_at) AS at
+      FROM orders o LEFT JOIN users m ON m.id=o.master_id WHERE o.status='done'`).all();
+    send(res, 200, { ok: true, rows });
+  },
+
   /* статус, заметка, мастер, срок. Мастер правит свои и свободные заявки; назначать других может админ или приёмщик.
      Приёмщик принимает и выдаёт устройства, отменяет заявки; оценку, «готово» и суммы ставит мастер или админ.
      Клиенту уходит письмо при смене статуса, если почта подтверждена */

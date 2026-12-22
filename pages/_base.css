@@ -52,7 +52,7 @@ main.wide{max-width:64rem}
   .bar .side{grid-column:2;grid-row:1}
   .bar .tabs{grid-column:1/-1;grid-row:2;justify-self:center;max-width:100%;overflow-x:auto}
 }
-@media (max-width:480px){.bar .side .ava{display:none}.bar .logo img{height:2.25rem}.bar .back,.bar .exit{padding:.5rem .5rem}.bar .side{gap:0}}
+@media (max-width:480px){.bar .tabs{gap:0}.bar .tabs button{padding:.375rem .625rem}.bar .side .ava{display:none}.bar .logo img{height:2.25rem}.bar .back,.bar .exit{padding:.5rem .5rem}.bar .side{gap:0}}
 .ava{width:2.25rem;height:2.25rem;border-radius:999px;display:grid;place-items:center;flex:none;background:var(--blue-100);color:var(--blue-700);font-weight:600;font-size:.875rem;line-height:1.25rem;letter-spacing:.02em}
 
 /* карточки и текст */
@@ -177,3 +177,5 @@ button,.btn{cursor:pointer;border:0}
 .warn{display:inline-block;font-size:.75rem;line-height:1rem;font-weight:500;color:var(--warn);background:#FFF1DB;padding:.125rem .5rem;border-radius:999px}
 
 @media (prefers-reduced-motion:reduce){.aura i{animation:none}*{transition-duration:.01ms!important}}
+/* телефоны: без размытия под карточками и вечных анимаций фона, иначе прокрутка дёргается */
+@media (max-width:640px),(hover:none) and (pointer:coarse){.glass{-webkit-backdrop-filter:none;backdrop-filter:none}.aura i{animation:none}}
